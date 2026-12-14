@@ -1,0 +1,8 @@
+{
+  "name": "jd",
+  "dependencies": {
+    "drizzle-orm": "*",
+    "typeorm": "*",
+    "sequelize": "*"
+  }
+}

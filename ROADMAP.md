@@ -20,12 +20,13 @@ So every new stack is an adapter that fills that scan. The scan is a written con
 - Lambda handlers and their triggers from `serverless.yml`, SAM templates and Dockerfiles.
 - Go symbols through ripwire's language server, checked against archivision's own reading of the text. No Go calls yet.
 - Repos without routes are grouped by their packages and folders.
+- Drizzle tables, TypeORM entities and Sequelize models and their uses, so repos without Prisma get the database rail too.
 
 ## Next
 
 1. **Go calls**: from a SCIP index (scip-go) where one exists, or ripwire's `--uses` edges, opt-in and marked inferred.
 2. **Go entry points and data**: `net/http`, gin and chi routes; GORM and `database/sql`.
-3. **Other JavaScript data layers**: Drizzle, TypeORM, Sequelize, raw SQL. Repos without Prisma then get the database rail too.
+3. **Raw SQL in JavaScript** (`pool.query('SELECT …')` on pg, mysql2, better-sqlite3…), with a JavaScript port of the Python adapter's SQL reader; then Knex, Kysely and Mongoose.
 4. **Big flat folders**: a folder of a hundred components is one block today; clusters of imports would split it.
 5. **Several Next.js apps in one repo**, told apart.
 
