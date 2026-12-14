@@ -10,7 +10,7 @@
   "type": "commonjs",
   "bin": { "archivision": "bin/archivision.js", "birdview": "bin/archivision.js" },
   "main": "lib/index.js",
-  "files": ["bin/", "lib/", "python/scan.py", "assets/", "examples/shop/", "CHANGELOG.md", "NOTICE"],
+  "files": ["bin/", "lib/", "python/scan.py", "assets/", "skills/", "examples/shop/", "CHANGELOG.md", "NOTICE"],
   "repository": { "type": "git", "url": "https://github.com/Giamme/archivision.git" },
   "engines": { "node": ">=20" },
   "scripts": {
@@ -19,6 +19,12 @@
   },
   "dependencies": {
     "typescript": "5.9.3"
+  },
+  "peerDependencies": {
+    "three": "0.160.0"
+  },
+  "peerDependenciesMeta": {
+    "three": { "optional": true }
   },
   "devDependencies": {
     "jsdom": "26.1.0",

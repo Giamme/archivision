@@ -170,7 +170,13 @@ const DATA_OP = {
   sqs: /\.(send_messages?|send_message_batch|receive_messages?|delete_message(_batch)?|change_message_visibility)\s*\(/,
   sql: /\.(execute|executemany|query)\s*\(/,
   django: /\.objects\.\w+\s*\(|\.objects\b/,
+  // JavaScript data layers: the operation is on the line; the table, entity or model is what it resolved to, which the
+  // line may not name (a TypeORM repository field), so the resource's own link is what checks the name
+  drizzle: /\.(insert|update|delete|from|innerJoin|leftJoin|rightJoin|fullJoin|crossJoin|findMany|findFirst)\s*\(/,
+  typeorm: /\.(find\w*|count\w*|exists?\w*|sum|average|minimum|maximum|preload|save|insert|update|upsert|delete|remove|softDelete|softRemove|restore|recover|increment|decrement|clear)\s*\(/,
+  sequelize: /\.(findAll|findOne|findByPk|findAndCountAll|count|max|min|sum|aggregate|findOrCreate|create|bulkCreate|update|destroy|upsert|increment|decrement|restore|truncate)\s*\(/,
 };
+const JS_STORES = new Set(['drizzle', 'typeorm', 'sequelize']);
 // the names a symbol can be referenced by in one file: its own, `x as y` aliases anywhere in the mapped code
 // (imports and barrel re-exports), and a default import's local name
 let ALIAS = null;
@@ -202,7 +208,8 @@ function checkLink(a, where) {
     const c = A.cmp(), row = c && c.f.find(([i]) => A.CM.paths[i] === p);
     if (!row) return bad('not in the comparison on show');
     if (row[1] !== d.status) return bad(`status ${d.status}, the comparison says ${row[1]}`);
-    if (!a.getAttribute('href').endsWith(`#diff-${sha256(p)}`)) return bad('anchor is not sha256(path)');
+    // GitHub's compare page anchors each file by sha256(path); the other hosts get the compare page alone
+    if (A.AZ.repo.host === 'github' ? !a.getAttribute('href').endsWith(`#diff-${sha256(p)}`) : a.getAttribute('href').includes('#')) return bad(A.AZ.repo.host === 'github' ? 'anchor is not sha256(path)' : 'an anchor the host does not have');
     return;                                            // a deleted (D) file needs no file on disk
   }
   if (kind === 'compare') return A.CM.list.some(c => c.bl === d.base && c.hl === d.head) ? undefined : bad(`pair ${d.base}…${d.head} not in the build`);
@@ -293,6 +300,7 @@ function checkLink(a, where) {
         }
         if (dir === '.' || dir === '/' || !dir) break;
       }
+      if (JS_STORES.has(d.store)) return /\.[cm]?[jt]sx?$/.test(p) ? undefined : bad(`a ${d.store} use outside JavaScript: ${p}`);
       if (!/\.py$/.test(p)) return bad(`a data use outside Python: ${p}`);
       const c = { kind: 'data', file: p, line: l, store: d.store, raw, envs: [...envs].sort() }, k = JSON.stringify(c);
       if (!PYQ.has(k)) PYQ.set(k, { c, where });
@@ -380,6 +388,12 @@ for (const n of blocks) {
 function CSS_esc(s) { return s.replace(/["\\]/g, '\\$&'); }
 out.push(rows.join('\n'));
 checkPyCalls();
+// the links to the web host, in its own shapes (the code links above were checked as editor links, against the disk)
+if (ROOT && A.WEB) {
+  const keep = A.PREF.open; A.PREF.open = 'web';
+  out.push(`web host ${A.WEB.name}: ${A.href('src/a b.ts', 3, 5)} · ${A.href('src/c.ts', 7)} · ${A.diffHref('main', 'feature/x')}`);
+  A.PREF.open = keep;
+} else if (ROOT) out.push('web host: none, editor links only');
 out.push(`code links checked: ${LINKS.n} (${Object.keys(LINES).length} files) · bad ${LINKS.bad.length} · by kind ${JSON.stringify(LINKS.kinds)}`); if (LINKS.bad.length) fail.push(...LINKS.bad.slice(0, 6));
 if (ARCH && LINKS.n) fail.push(`architecture page shows ${LINKS.n} code links`);
 // the branch view (repo pages); in an architecture b does nothing
