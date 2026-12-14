@@ -202,7 +202,8 @@ function checkLink(a, where) {
     const c = A.cmp(), row = c && c.f.find(([i]) => A.CM.paths[i] === p);
     if (!row) return bad('not in the comparison on show');
     if (row[1] !== d.status) return bad(`status ${d.status}, the comparison says ${row[1]}`);
-    if (!a.getAttribute('href').endsWith(`#diff-${sha256(p)}`)) return bad('anchor is not sha256(path)');
+    // GitHub's compare page anchors each file by sha256(path); the other hosts get the compare page alone
+    if (A.AZ.repo.host === 'github' ? !a.getAttribute('href').endsWith(`#diff-${sha256(p)}`) : a.getAttribute('href').includes('#')) return bad(A.AZ.repo.host === 'github' ? 'anchor is not sha256(path)' : 'an anchor the host does not have');
     return;                                            // a deleted (D) file needs no file on disk
   }
   if (kind === 'compare') return A.CM.list.some(c => c.bl === d.base && c.hl === d.head) ? undefined : bad(`pair ${d.base}…${d.head} not in the build`);
@@ -380,6 +381,12 @@ for (const n of blocks) {
 function CSS_esc(s) { return s.replace(/["\\]/g, '\\$&'); }
 out.push(rows.join('\n'));
 checkPyCalls();
+// the links to the web host, in its own shapes (the code links above were checked as editor links, against the disk)
+if (ROOT && A.WEB) {
+  const keep = A.PREF.open; A.PREF.open = 'web';
+  out.push(`web host ${A.WEB.name}: ${A.href('src/a b.ts', 3, 5)} · ${A.href('src/c.ts', 7)} · ${A.diffHref('main', 'feature/x')}`);
+  A.PREF.open = keep;
+} else if (ROOT) out.push('web host: none, editor links only');
 out.push(`code links checked: ${LINKS.n} (${Object.keys(LINES).length} files) · bad ${LINKS.bad.length} · by kind ${JSON.stringify(LINKS.kinds)}`); if (LINKS.bad.length) fail.push(...LINKS.bad.slice(0, 6));
 if (ARCH && LINKS.n) fail.push(`architecture page shows ${LINKS.n} code links`);
 // the branch view (repo pages); in an architecture b does nothing
