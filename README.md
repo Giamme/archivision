@@ -5,10 +5,10 @@ A 3D isometric map you can open, in the iso-glow style, of a codebase or of an a
 ![archivision on an example shop: the map flies in, opens the Orders package and one of its parts, plays a walkthrough from the checkout page to the stock table, then shows what a branch changes](https://raw.githubusercontent.com/Giamme/archivision/main/media/tour.webp)
 
 
-- **`archivision repo`** reads a TypeScript, JavaScript, Python or Go repo and maps it **with no AI**. Parsers find the files, functions, calls, data stores (Prisma tables; DynamoDB tables, S3 buckets, SQS queues and SQL tables from Python), Lambda handlers, tests and branch changes. A fixed set of rules groups them into blocks and parts. Every block, part, function, cable and walkthrough step links to the exact lines on GitHub (at the scanned commit) or in VS Code or Cursor.
+- **`archivision repo`** reads a TypeScript, JavaScript, Python or Go repo and maps it **with no AI**. Parsers find the files, functions, calls, data stores (Prisma, Drizzle, TypeORM and Sequelize tables; DynamoDB tables, S3 buckets, SQS queues and SQL tables from Python), Lambda handlers, tests and branch changes. A fixed set of rules groups them into blocks and parts. Every block, part, function, cable and walkthrough step links to the exact lines on GitHub (at the scanned commit) or in VS Code or Cursor.
 - **`archivision arch`** reads architecture documents and diagrams (Markdown, Mermaid, draw.io, images, PDFs…) and has a model turn them into the same kind of map. The model runs through the AI CLIs you are already logged in to (Claude Code or Codex); archivision never asks for an API key. It has no code links, but keeps the blocks, parts, pieces, cables, an optional numbered bus and walkthroughs.
 
-Each run writes one HTML page, with everything inline except three.js, which it loads from a CDN. Open it in a browser: click a block to open it, click a part to go one level deeper, press space to play a walkthrough. On repo pages, press **b** to see what a branch changes.
+Each run writes one HTML page, with everything inline except three.js, which it loads from a CDN (or puts in the page too, with `--offline`). Open it in a browser: click a block to open it, click a part to go one level deeper, press space to play a walkthrough. On repo pages, press **b** to see what a branch changes.
 
 ```bash
 npm install -g archivision
@@ -40,6 +40,8 @@ archivision 0.6.0 is out (you have 0.5.0). Update with:
 
 A git clone is told to `git pull` instead, and npx to run `archivision@latest`. Nothing is installed for you. Offline, or on any error, it says nothing. It is off in CI, when stderr is not a terminal, and with `--no-update-check` or `ARCHIVISION_NO_UPDATE_CHECK=1`. Only the request for the latest version goes out; nothing about you or your code is sent.
 
+**For agents.** `skills/archivision/SKILL.md` (in the repo and in the npm package) is an agent skill: it teaches an agent such as Claude Code to run archivision, read its report, tune the map by hand and run it again. Copy the folder into your skills (for Claude Code, `~/.claude/skills/archivision/`, or `.claude/skills/archivision/` in a project). Any command takes `--json` for a machine-readable report.
+
 ## What a map shows
 
 All of these are the Corner Shop example (`examples/corner-shop` and `examples/shop`).
@@ -63,14 +65,15 @@ All of these are the Corner Shop example (`examples/corner-shop` and `examples/s
 ## Repo mode (no AI)
 
 ```bash
-archivision repo <path> [--out page.html] [--map map.json] [--remap]
+archivision repo <path> [--out page.html] [--map map.json] [--remap | --refresh]
                         [--bases dev,main] [--since 60] [--max 24] [--compare base..head,…] [--fetch]
-                        [--ripwire <binary>] [--no-local-path]
+                        [--ripwire <binary>] [--no-local-path] [--offline] [--json]
 ```
 
 **What it reads**
 - TypeScript and JavaScript (`.ts .tsx .mts .cts .js .jsx .mjs .cjs`) in the code roots: `--src` when given; else each workspace package's `src/` (or the package folder, when it has no `src/` with code) and the repo's `src/`; with neither, the whole repo. `tests/`, `test/`, `__tests__/`, `browser-tests/` and `e2e/` next to the repo or a package are test roots. They are read through the TypeScript compiler API, with the nearest `tsconfig.json` or `jsconfig.json` and its paths. A file outside every root that the code imports (a script a test imports) is read too, for its symbols and calls, but not placed on the map; the Coverage section counts it. Next.js App Router routes come from the `app/` folder of each code root, `.well-known/` included; other dot-folders are skipped.
 - `prisma/schema.prisma` and every `prisma.<model>.<op>` call.
+- Drizzle, TypeORM and Sequelize, known by what the code imports from them, through the compiler: Drizzle tables (`pgTable`, `mysqlTable`, `sqliteTable`… from `drizzle-orm/*-core`, with their `.references()`) and the `insert`, `update`, `delete`, `from`, joins and `db.query.<table>` calls given them; TypeORM `@Entity()` classes (with their relations) and the calls on their repositories (`getRepository(E)`, `Repository<E>`, `@InjectRepository(E)`), on the entities themselves and on an entity manager given the entity; Sequelize models (`class X extends Model`, `sequelize.define(…)` on a `new Sequelize(…)`) and their static calls. A call counts only when its table, entity or model resolves, through the imports, to its declaration in the repo.
 - `.py` files, through Python's own `ast` (`python3` on the PATH, never one inside the repo): symbols, calls with how sure each is, imports, and data access (boto3 DynamoDB, S3 and SQS; DB-API cursors and the tables their SQL names, read as tokens, with each statement's own target written; SQLAlchemy and Django models, known by bases traced through the imports). Libraries are recognised by what the code imports, never by a name alone; a call or a query on a value whose type the scan does not know is counted, not drawn. Python runs isolated (`-I -S -B`, the files sent on stdin, from a folder outside the repo) and never imports the scanned code. Without `python3`, or with one older than 3.10, the Python files are counted as not read, and the page says why.
 - Deployment manifests, read as text: `serverless.yml` (functions, handlers, images, events, environment), SAM templates and Dockerfile `CMD`s. Each Lambda handler is configured (found), conventional (`lambda_handler(event, context)` that no manifest names) or unresolved, with the reason; HTTP events are routes, schedules jobs, the rest events. A bucket or table named by an environment variable takes the value the deployments running that code give it (a function's own value over its provider's) when they agree on a literal, else `$NAME`. CloudFormation tags (`!Ref`, `!Sub`) are never names. `${file(…)}` includes of functions are followed inside the repo; what the reader cannot follow (an alias, a merge key, a flow collection that does not close, a second YAML document, functions given by a tag, an include outside the repo) is listed in the Coverage section.
 - `.go` files, through ripwire's language server when you have it (`--ripwire`, else `ARCHIVISION_RIPWIRE`, else `ripwire` on the PATH; never one inside the repo, only at a version archivision knows, 0.6.7, run from a private temporary folder with its own HOME): functions, types, interfaces, methods on their types, constants and variables, each checked against archivision's own reading of the text. No calls between them yet: ripwire gives none, and archivision invents none. Without ripwire the Go files are counted, not read.
@@ -88,7 +91,8 @@ The scan changes nothing in the repo it maps, neither its files nor its `.git`. 
 
 **The map file** (`<page>.map.json`, next to the page) holds that grouping: blocks, parts, globs, names, zones, table groups and walkthroughs.
 - The first run writes it; later runs reuse it, so renames and regrouping by hand stick.
-- `--remap` writes it again from the code.
+- `--remap` writes it again from the code, and the edits are lost.
+- `--refresh` brings it up to date with the code and keeps the edits: a new file joins the saved block and part that hold most of the files a fresh map groups it with (else a part like the fresh one), a new package or feature comes in as a block of its own, new models join a table group, and globs, parts, blocks, models and walkthroughs the code no longer has go. It writes the map back and lists every change.
 - `--map other.json` uses a map from somewhere else, for example one an LLM wrote.
 - Every glob and anchor is checked against the parse on each build; anything that no longer matches is reported.
 
@@ -96,6 +100,8 @@ The scan changes nothing in the repo it maps, neither its files nor its `.git`. 
 - The scanner compares each base (`--bases`, default `dev,main,master`, local or `origin/`) with every branch active in the last `--since` days, up to `--max` branches. Add more pairs with `--compare`.
 - It never fetches unless you pass `--fetch`.
 - On the page, **b** opens the branch view, with **Base** and **Compare** pickers and a swap button. The view lights the blocks, parts and functions that changed, dashes the callers of the changed code, and links each file to its GitHub diff.
+
+**For agents and CI**: `--json` prints one JSON object on stdout, and the progress lines go to stderr: the page and map paths (and how the map was got: `new`, `saved`, `given`, `remap` or `refreshed`, with the refresh's changes), the scan's counts by language, relation, entry kind and store, what each adapter could not follow, the build's summary, warnings and coverage, and where each source file went (`placed`: by glob, by folder, unplaced). A failure is `{"ok": false, "error": "…"}`, with exit code 1 (2 for a bad command line). `arch` and `render` take it too.
 
 **Links**: GitHub, GitLab or Bitbucket at the scanned commit when it is pushed; otherwise, and for any other host, VS Code. The origin's address goes into the page without any credentials it holds; `--no-local-path` also leaves out the repo's path on your machine, for a page you share (viewers then type where their own checkout is). Viewers can switch to VS Code or Cursor and set their own checkout path; both settings are saved in their browser.
 
@@ -142,7 +148,7 @@ It also prints what the sources left open (`unclear`). Edit the `.arch.json` by 
 
 ## The page
 
-- One HTML file. It loads three.js 0.160.0 from jsDelivr the first time it opens; everything else is inline.
+- One HTML file. It loads three.js 0.160.0 from jsDelivr the first time it opens; everything else is inline. With `--offline` (any command), three.js and the addon modules the page uses are inline too, about 1.2 MB more, and the page opens with no network. That reads three.js from the `three` package (0.160.0), which archivision does not install: `npm i -g three@0.160.0` next to a global archivision, `npx -p archivision -p three@0.160.0 archivision …`, or `npm install` in a clone.
 - Controls (press **?** on the page, or its **?** button, for the full list):
   - **click** opens a block or part;
   - **ⓘ** or **i** explains it;
@@ -172,14 +178,14 @@ Layout:
   - `discover` finds the packages and code roots: `--src` when given, else each workspace package's `src/` (or its folder), else `src/`, else the whole repo; and counts every file it leaves out;
   - `tsc` reads TypeScript through the compiler: symbols, the references between files, and every call with every place it is made, same-file calls, `new` and JSX elements included;
   - `next` reads Next.js routes and entry points;
-  - `prisma` reads models and their uses;
+  - `prisma` reads models and their uses; `jsdata` reads Drizzle tables, TypeORM entities and Sequelize models, and their uses;
   - `python` runs `python/scan.py` (Python's `ast`) for Python symbols, calls, imports and data access; `manifests` reads serverless.yml, SAM and Dockerfiles; `lambda` turns them into handlers and triggers;
   - `ripwire` runs ripwire's language server for Go symbols, and `go` reads Go declarations from the text to check them;
   - `playwright` reads e2e visits;
   - `compare` reads branch changes;
   - `git` runs read-only git with argument lists, so the scanned repo's hooks, filters and diff drivers never run.
 - `lib/scan-schema.js`: the scan contract, version 2, as a JSON Schema with its own small validator. Every fact carries its adapter (`prov`) and a status (`exact`, `inferred`, `ambiguous` or `unresolved`).
-- `lib/repo/facts.js`: the only reader of the contract's shape. `automap.js` and `build.js` work from its views.
+- `lib/repo/facts.js`: the only reader of the contract's shape. `automap.js` and `build.js` work from its views; `refresh.js` updates a saved map with them, and `globs.js` reads a map's globs for both.
 - On the page a cable says **calls** when code on one side calls the other, and **uses** when it only uses a value from it: a constant, a schema, a function passed on. Its links go to the calls when there are any.
 - `lib/arch/`: `schema.js`, `prompt.js`, `inputs.js`, `ai.js`, `model.js`.
 - `lib/layout.js`: the plate both modes share.
@@ -188,6 +194,7 @@ Layout:
 
 ## Limits
 
+- JavaScript data access is read for Prisma, Drizzle, TypeORM and Sequelize. Raw SQL strings in JavaScript (`pool.query('SELECT …')`) are not read yet, nor Mongoose, Knex or Kysely.
 - Repo mode reads TypeScript and JavaScript (`.ts .tsx .mts .cts .js .jsx .mjs .cjs`), Python (`.py`) and, with ripwire, Go (`.go`: symbols, no calls or data yet). Other languages are counted, not mapped: the page's **Coverage** section says how many files of each it left out, and where, and what it could not follow. Walkthroughs need data calls to end at; repos without any get no rail and no walkthroughs.
 - Python: `self.m()` is never exact (an instance can be changed at run time), a call to a decorated function is inferred (unless the decorator is one that returns what it decorates, by its import: `staticmethod`, `typing.final`, …), and a name bound more than once (a def in two branches, an import then an assignment) gives ambiguous calls to each binding. Methods follow Python's C3 order; a call on a Protocol or to an abstract method is counted, not drawn to every implementation, and subclasses outside the repo are not seen. A `sys.path` edit with a literal relative path is relative to where the program runs, which the code does not say: inferred. A boto3 call on a client passed in, or a table name built at run time, is counted, not drawn. No call between a trigger and code is invented: an S3 event names its bucket, not the code that wrote to it.
 - A monorepo's packages are found from `package.json` workspaces, `pnpm-workspace.yaml`, or `apps/*` and `packages/*`. A package without app routes is a district of its own. Several Next.js apps in one repo are not told apart yet.

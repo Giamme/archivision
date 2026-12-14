@@ -170,7 +170,13 @@ const DATA_OP = {
   sqs: /\.(send_messages?|send_message_batch|receive_messages?|delete_message(_batch)?|change_message_visibility)\s*\(/,
   sql: /\.(execute|executemany|query)\s*\(/,
   django: /\.objects\.\w+\s*\(|\.objects\b/,
+  // JavaScript data layers: the operation is on the line; the table, entity or model is what it resolved to, which the
+  // line may not name (a TypeORM repository field), so the resource's own link is what checks the name
+  drizzle: /\.(insert|update|delete|from|innerJoin|leftJoin|rightJoin|fullJoin|crossJoin|findMany|findFirst)\s*\(/,
+  typeorm: /\.(find\w*|count\w*|exists?\w*|sum|average|minimum|maximum|preload|save|insert|update|upsert|delete|remove|softDelete|softRemove|restore|recover|increment|decrement|clear)\s*\(/,
+  sequelize: /\.(findAll|findOne|findByPk|findAndCountAll|count|max|min|sum|aggregate|findOrCreate|create|bulkCreate|update|destroy|upsert|increment|decrement|restore|truncate)\s*\(/,
 };
+const JS_STORES = new Set(['drizzle', 'typeorm', 'sequelize']);
 // the names a symbol can be referenced by in one file: its own, `x as y` aliases anywhere in the mapped code
 // (imports and barrel re-exports), and a default import's local name
 let ALIAS = null;
@@ -294,6 +300,7 @@ function checkLink(a, where) {
         }
         if (dir === '.' || dir === '/' || !dir) break;
       }
+      if (JS_STORES.has(d.store)) return /\.[cm]?[jt]sx?$/.test(p) ? undefined : bad(`a ${d.store} use outside JavaScript: ${p}`);
       if (!/\.py$/.test(p)) return bad(`a data use outside Python: ${p}`);
       const c = { kind: 'data', file: p, line: l, store: d.store, raw, envs: [...envs].sort() }, k = JSON.stringify(c);
       if (!PYQ.has(k)) PYQ.set(k, { c, where });
