@@ -65,7 +65,7 @@ All of these are the Corner Shop example (`examples/corner-shop` and `examples/s
 ```bash
 archivision repo <path> [--out page.html] [--map map.json] [--remap]
                         [--bases dev,main] [--since 60] [--max 24] [--compare base..head,…] [--fetch]
-                        [--ripwire <binary>]
+                        [--ripwire <binary>] [--no-local-path]
 ```
 
 **What it reads**
@@ -97,7 +97,7 @@ The scan changes nothing in the repo it maps, neither its files nor its `.git`. 
 - It never fetches unless you pass `--fetch`.
 - On the page, **b** opens the branch view, with **Base** and **Compare** pickers and a swap button. The view lights the blocks, parts and functions that changed, dashes the callers of the changed code, and links each file to its GitHub diff.
 
-**Links**: GitHub at the scanned commit when it is pushed; otherwise VS Code. Viewers can switch to VS Code or Cursor and set their own checkout path; both settings are saved in their browser.
+**Links**: GitHub, GitLab or Bitbucket at the scanned commit when it is pushed; otherwise, and for any other host, VS Code. The origin's address goes into the page without any credentials it holds; `--no-local-path` also leaves out the repo's path on your machine, for a page you share (viewers then type where their own checkout is). Viewers can switch to VS Code or Cursor and set their own checkout path; both settings are saved in their browser.
 
 ## Architecture mode (AI)
 
@@ -121,7 +121,7 @@ Folders are read recursively, skipping `node_modules`, `.git` and build folders.
 
 | Backend | Needs | Default model | Notes |
 |---|---|---|---|
-| `claude` | the `claude` CLI (Claude Code), logged in | `opus` | `claude -p --output-format json --json-schema …`. It cannot run commands, edit, write or browse (`--disallowedTools`); it may read files, which is how it sees image and PDF sources (their folders are added with `--add-dir`). |
+| `claude` | the `claude` CLI (Claude Code), logged in | `opus` | `claude -p --output-format json --json-schema …`. Its tools are an allow list: none for text sources, and only Read when there are image or PDF sources (their folders are added with `--add-dir`). Your MCP servers, skills and slash commands are left out, and it runs from an empty folder. `--effort` is passed on. |
 | `codex` | the `codex` CLI, logged in | `gpt-6-astra` | `codex exec -s read-only --output-schema …`; images attached with `--image`. |
 
 PDFs go in as text when `pdftotext` is installed; otherwise the CLI reads the file itself.
