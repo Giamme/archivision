@@ -12,7 +12,7 @@ Only the scanner depends on the stack. Grouping, the build and the page all work
 
 So every new stack is an adapter that fills that scan. The scan is a written contract (version 2, in `lib/scan-schema.js`), and every fact in it says which adapter found it and how sure it is.
 
-## Where it stands (0.2)
+## Where it stands (0.5)
 
 - TypeScript and JavaScript through the compiler, with every call and the place it is made; monorepos and workspace packages.
 - Next.js App Router routes, Prisma models and their uses, Vitest and Playwright tests.
@@ -20,6 +20,9 @@ So every new stack is an adapter that fills that scan. The scan is a written con
 - Lambda handlers and their triggers from `serverless.yml`, SAM templates and Dockerfiles.
 - Go symbols through ripwire's language server, checked against archivision's own reading of the text. No Go calls yet.
 - Repos without routes are grouped by their packages and folders.
+- Code links open on GitHub, GitLab or Bitbucket at the scanned commit, or in VS Code or Cursor.
+- The page: find anything with `/`, links that reopen the map where it was, branch comparisons.
+- Installs from npm (`npm install -g archivision`).
 - Drizzle tables, TypeORM entities and Sequelize models and their uses, so repos without Prisma get the database rail too.
 
 ## Next

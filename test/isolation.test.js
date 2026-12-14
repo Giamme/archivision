@@ -7,6 +7,8 @@ const { scanRepo } = require('../lib');
 const { makeRepo } = require('./support/fixture-repo');
 
 const ENV = { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' };
+// git 2.44 and later take --no-lazy-fetch (what lets archivision read a partial clone)
+const LAZY_FLAG = spawnSync('git', ['--no-lazy-fetch', 'version']).status === 0;
 const git = (cwd, ...a) => execFileSync('git', ['-C', cwd, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', ...a], { encoding: 'utf8', env: ENV, stdio: ['ignore', 'pipe', 'pipe'] });
 const archivision = (root, dir, ...extra) => spawnSync(process.execPath, [path.join(__dirname, '..', 'bin', 'archivision.js'), 'repo', root, '--out', path.join(dir, 'out', 'page.html'), ...extra], { encoding: 'utf8', env: ENV });
 // every file under a folder with its content hash
@@ -42,7 +44,12 @@ test('a partial clone fetches nothing: missing objects stay missing', () => {
     assert.ok(missing.length > 0, 'the clone has missing blobs to tempt a lazy fetch');
     const before = tree(path.join(clone, '.git', 'objects'));
     const S = scanRepo(clone, { bases: 'origin/dev', since: 100000 });
-    assert.ok(S.compare.length > 0, 'branches were still compared');
+    if (LAZY_FLAG) assert.ok(S.compare.length > 0, 'branches were still compared');
+    else {
+      // a git older than 2.44 cannot be told not to fetch: git is not used at all, and the summary says why
+      assert.equal(S.compare.length, 0);
+      assert.match(S.summary, /0 branch comparisons \(a partial clone, and this git \(older than 2\.44\) cannot be kept from fetching\)/);
+    }
     assert.deepEqual(tree(path.join(clone, '.git', 'objects')), before, 'archivision fetched objects into the clone');
     // plain git would have fetched them
     execFileSync('git', ['-C', clone, 'cat-file', '-p', missing[0].slice(1)], { env: ENV, stdio: 'ignore' });

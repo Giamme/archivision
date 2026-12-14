@@ -18,6 +18,8 @@ const HELP = `archivision: a 3D iso map you can open, linked to the code
     --compare a..b,c..d     extra pairs to compare
     --fetch                 git fetch --prune first (off by default)
     --ripwire <binary>      ripwire, for Go (default: ARCHIVISION_RIPWIRE, else ripwire on the PATH; never one in the repo)
+    --no-local-path         leave this machine's path to the repo out of the page (for a page you share: each
+                            viewer then types where their own checkout is, for the editor links)
 
   archivision arch <files or folders…> [options]   draw an architecture from documents and diagrams (AI)
     --out <file.html>       the page (default: ./<name>.archivision.html)
@@ -29,7 +31,7 @@ const HELP = `archivision: a 3D iso map you can open, linked to the code
 
   archivision render <model.arch.json> [--out file.html]   draw an architecture model again, after editing it by hand
 
-  Any command: --open opens the page when it is written.
+  Any command: --open opens the page when it is written. An option a command does not take is an error.
     --offline               put three.js in the page too (about 1.2 MB more), so it opens with no network
     --json                  print one JSON object on stdout (what was written, the summaries, the warnings);
                             the progress lines go to stderr
@@ -40,7 +42,7 @@ const HELP = `archivision: a 3D iso map you can open, linked to the code
   The repo map (<page>.map.json) and the architecture model (<page>.arch.json) sit next to the page; edit them and run again.
   birdview, the old name, runs the same commands.`;
 
-const BOOL = new Set(['remap', 'refresh', 'fetch', 'open', 'help', 'no-update-check', 'offline', 'json']), MANY = new Set(['src']);
+const BOOL = new Set(['remap', 'refresh', 'fetch', 'open', 'help', 'no-update-check', 'no-local-path', 'offline', 'json']), MANY = new Set(['src']);
 function parse(argv) {
   const pos = [], o = {};
   for (let i = 0; i < argv.length; i++) {
@@ -49,13 +51,40 @@ function parse(argv) {
     else if (a.startsWith('--')) {
       const [k, v] = a.slice(2).split(/=(.*)/s);
       const put = x => { o[k] = MANY.has(k) ? [...(o[k] || []), x] : x; };
-      if (v !== undefined) put(v);
-      else if (BOOL.has(k)) o[k] = true;
+      if (BOOL.has(k)) { if (v !== undefined) throw new Error(`--${k} takes no value`); o[k] = true; }
+      else if (v !== undefined) put(v);
       else if (argv[i + 1] !== undefined && !argv[i + 1].startsWith('--')) put(argv[++i]);
       else throw new Error(`--${k} needs a value`);
-    } else pos.push(a);
+    } else if (/^-[^-]/.test(a) && !/^-\d/.test(a)) throw new Error(`unknown option ${a}`);
+    else pos.push(a);
   }
   return { pos, o };
+}
+
+// the options each command takes; any other is a mistake (a typo would otherwise be ignored without a word)
+const COMMON = ['open', 'help', 'no-update-check', 'offline', 'json'];
+const OPTS = {
+  repo: ['out', 'src', 'map', 'remap', 'refresh', 'bases', 'since', 'max', 'compare', 'fetch', 'ripwire', 'no-local-path'],
+  arch: ['out', 'name', 'ai', 'model', 'effort', 'focus'],
+  render: ['out', 'name'],
+};
+const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
+// edit distance, for « did you mean »
+const dist = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]); for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
+function checkOpts(cmd, o) {
+  const known = [...OPTS[cmd], ...COMMON];
+  for (const k of Object.keys(o)) {
+    if (known.includes(k)) continue;
+    const other = Object.keys(OPTS).find(c => OPTS[c].includes(k));
+    const near = known.map(x => [x, dist(k, x)]).filter(([, n]) => n <= 2).sort((a, b) => a[1] - b[1])[0];
+    throw new Error(other ? `--${k} is an option of «archivision ${other}», not of «${cmd}»` : `unknown option --${k}${near ? ` (did you mean --${near[0]}?)` : ''}`);
+  }
+  const num = (k, ok, what) => { if (o[k] === undefined) return; const n = Number(o[k]); if (String(o[k]).trim() === '' || !ok(n)) throw new Error(`--${k} ${o[k]}: give ${what}`); o[k] = n; };
+  num('since', n => Number.isFinite(n) && n >= 0, 'a number of days, 0 or more');
+  num('max', n => Number.isInteger(n) && n > 0, 'a whole number above 0');
+  if (o.effort !== undefined && !EFFORTS.includes(o.effort)) throw new Error(`--effort ${o.effort}: use ${EFFORTS.join(', ')}`);
+  if (o.ai !== undefined && !['auto', 'claude', 'codex'].includes(o.ai)) throw new Error(`--ai ${o.ai}: use auto, claude or codex`);
 }
 
 const rel = p => path.relative(process.cwd(), p) || p;
@@ -100,7 +129,8 @@ function cmdRepo(pos, o) {
   const B = buildRepo(map, S);
   say('3 build   ' + B.summary.join('\n          '));
   if (B.warnings.length) say('          ' + B.warnings.slice(0, 20).join('\n          ') + (B.warnings.length > 20 ? `\n          … ${B.warnings.length - 20} more` : ''));
-  // 4. the page
+  // 4. the page; the origin's address in it never carries credentials, and the local path is left out on request
+  if (o['no-local-path']) B.ATLAS.repo = { ...B.ATLAS.repo, root: '' };
   const size = writePage(B, `${S.repo.name} · archivision`, OUT, { offline: !!o.offline });
   say(`4 page    ${rel(OUT)} · ${(size / 1e6).toFixed(1)} MB${o.offline ? ' · offline' : ''} · ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   return { out: OUT, json: {
@@ -182,6 +212,7 @@ function cmdRender(pos, o) {
   if (!cmd || o.help || cmd === 'help') { say(HELP); return; }
   const run = { repo: cmdRepo, arch: cmdArch, render: cmdRender }[cmd];
   if (!run) fail(cmd, `unknown command «${cmd}»${JSON_OUT ? '' : `\n\n${HELP}`}`, 2);
+  try { checkOpts(cmd, o); } catch (e) { fail(cmd, `archivision ${cmd}: ${e.message}${JSON_OUT ? '' : '\nSee archivision --help.'}`, 2); }
   // the update check runs alongside the command and only speaks, on stderr, once the command is done
   const update = require('../lib/update-check').startUpdateCheck({ current: require('../package.json').version, flag: !!o['no-update-check'] });
   try {
