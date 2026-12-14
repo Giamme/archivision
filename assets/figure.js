@@ -887,23 +887,34 @@ FIGS3D.push({ id: 'az', name: '__NAME__', mod: (() => {
     b.blur();
   });
 
-  /* ---------- links into the code: GitHub at the scanned commit, or the viewer's editor ---------- */
-  const PREF = { open: REPO && REPO.pushed && REPO.remote ? 'github' : 'vscode', root: REPO ? REPO.root : '' };
+  /* ---------- links into the code: the web host at the scanned commit, or the viewer's editor ---------- */
+  // each host's link shapes; a remote of any other host gets editor links only, never links that would not exist there
+  const enc = encodeURIComponent;
+  const HOSTS = {
+    github: { name: 'GitHub', blob: (sha, p, l, e) => `/blob/${sha}/${p}${l ? `#L${l}${e && e > l ? `-L${e}` : ''}` : ''}`, compare: (b, h) => `/compare/${enc(b)}...${enc(h)}`, fileHash: true },
+    gitlab: { name: 'GitLab', blob: (sha, p, l, e) => `/-/blob/${sha}/${p}${l ? `#L${l}${e && e > l ? `-${e}` : ''}` : ''}`, compare: (b, h) => `/-/compare/${enc(b)}...${enc(h)}` },
+    bitbucket: { name: 'Bitbucket', blob: (sha, p, l, e) => `/src/${sha}/${p}${l ? `#lines-${l}${e && e > l ? `:${e}` : ''}` : ''}`, compare: (b, h) => `/branches/compare/${enc(h)}%0D${enc(b)}` },
+  };
+  const WEB = REPO && REPO.remote && /^https?:\/\//.test(REPO.remote) ? HOSTS[REPO.host] || null : null;
+  const PREF = { open: WEB && REPO.pushed ? 'web' : 'vscode', root: REPO ? REPO.root : '' };
   try { const j = JSON.parse((localStorage.getItem('archivision-open') || localStorage.getItem('birdview-open')) || 'null'); if (j && j.open) Object.assign(PREF, j); } catch {}
-  const savePref = () => { try { localStorage.setItem('archivision-open', JSON.stringify(PREF)); } catch {} };
+  if (PREF.open === 'github') PREF.open = 'web';   // saved under its old name (see savePref)
+  if (!['web', 'vscode', 'cursor'].includes(PREF.open) || (PREF.open === 'web' && !WEB)) PREF.open = 'vscode';
+  // the web host is saved as « github », the name earlier pages read, so an older page open in the same browser still understands it
+  const savePref = () => { try { localStorage.setItem('archivision-open', JSON.stringify({ ...PREF, open: PREF.open === 'web' ? 'github' : PREF.open })); } catch {} };
   const encP = p => p.split('/').map(encodeURIComponent).join('/');
   function href(p, l, e) {
-    if (PREF.open === 'github') return `${REPO.remote}/blob/${REPO.sha}/${encP(p)}${l ? `#L${l}${e && e > l ? `-L${e}` : ''}` : ''}`;
+    if (PREF.open === 'web') return REPO.remote + WEB.blob(REPO.sha, encP(p), l, e);
     const root = String(PREF.root || REPO.root).replace(/\/+$/, '');
     return `${PREF.open}://file${encodeURI(root + '/' + p)}${l ? `:${l}` : ''}`;
   }
-  const diffHref = p => CUR_C ? `${REPO.remote}/compare/${encodeURIComponent(CUR_C.bl)}...${encodeURIComponent(CUR_C.hl)}${p in PIDX ? `#diff-${CM.hash[PIDX[p]]}` : ''}` : '#';
+  const diffHref = p => CUR_C ? `${REPO.remote}${WEB.compare(CUR_C.bl, CUR_C.hl)}${WEB.fileHash && p in PIDX ? `#diff-${CM.hash[PIDX[p]]}` : ''}` : '#';
   // a path inside its code root: the most specific root holding it (a package's src/ inside the repo's)
   const unroot = p => { const r = ROOTS.filter(x => x !== '.' && String(p).startsWith(x + '/')).sort((a, b) => b.length - a.length)[0]; return r ? String(p).slice(r.length + 1) : String(p); };
   const loc = (p, l) => `${unroot(p)}${l ? `:${l}` : ''}`;
   // xa: more data-* attributes, as a data use of a store other than Prisma carries its store and resource name
   const aSrc = (p, l, e, txt, kind, name, tgt, col, xa) => `<a class="src" href="${esc(href(p, l, e))}" target="_blank" rel="noopener" title="${esc(p)}${l ? ':' + l : ''}" data-kind="${kind}" data-path="${esc(p)}"${l ? ` data-line="${l}"` : ''}${col ? ` data-col="${col}"` : ''}${e ? ` data-end="${e}"` : ''}${name ? ` data-name="${esc(name)}"` : ''}${tgt && tgt[0] ? ` data-target="${esc(`${tgt[0]}:${tgt[1]}-${tgt[2]}`)}"` : ''}${xa ? Object.entries(xa).map(([k, v]) => ` data-${k}="${esc(v)}"`).join('') : ''}><span>${esc(txt || loc(p, l))}</span><i aria-hidden="true">↗</i></a>`;
-  const aDiff = (p, s) => !(REPO && REPO.remote) ? `<span class="src diff" data-path="${esc(p)}" data-status="${esc(s)}"><span>${esc(loc(p))}</span><em>${esc(CHL[s] || s)}</em></span>` : `<a class="src diff" href="${esc(diffHref(p))}" target="_blank" rel="noopener" title="diff of ${esc(p)}" data-kind="diff" data-path="${esc(p)}" data-status="${esc(s)}"><span>${esc(loc(p))}</span><em>${esc(CHL[s] || s)}</em><i aria-hidden="true">↗</i></a>`;
+  const aDiff = (p, s) => !WEB ? `<span class="src diff" data-path="${esc(p)}" data-status="${esc(s)}"><span>${esc(loc(p))}</span><em>${esc(CHL[s] || s)}</em></span>` : `<a class="src diff" href="${esc(diffHref(p))}" target="_blank" rel="noopener" title="diff of ${esc(p)}" data-kind="diff" data-path="${esc(p)}" data-status="${esc(s)}"><span>${esc(loc(p))}</span><em>${esc(CHL[s] || s)}</em><i aria-hidden="true">↗</i></a>`;
   const CHL = { A: 'new', M: 'changed', D: 'deleted', R: 'renamed', C: 'copied', T: 'type' };
   const KL = { page: 'page', layout: 'layout', component: 'component', hook: 'hook', handler: 'API route', lambda: 'Lambda handler', action: 'server action', function: 'function', class: 'class', const: 'constant', enum: 'enum' };
   const PLUR = { page: 'pages', action: 'actions', handler: 'API routes', lambda: 'Lambda handlers', component: 'components', hook: 'hooks', function: 'functions' };
@@ -927,8 +938,8 @@ FIGS3D.push({ id: 'az', name: '__NAME__', mod: (() => {
   const isCh = k => { const c = k && k.item && k.item.code; if (!c) return false; return c.files ? c.files.some(f => CHF.has(f[0])) : !!pieceCh(c); };
   function openIn() {
     if (!REPO) return '';
-    return `<div class="openin"><span class="k">Code opens in</span><div class="seg">${[['github', 'GitHub'], ['vscode', 'VS Code'], ['cursor', 'Cursor']].map(([k, l]) => `<button type="button" data-open="${k}" class="${PREF.open === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-      ${PREF.open !== 'github' ? `<label class="root"><span>Your checkout of ${esc(REPO.name)}</span><input type="text" data-root value="${esc(PREF.root)}" spellcheck="false" autocomplete="off"></label>` : REPO.pushed ? '' : `<p class="warn">Commit ${esc(REPO.sha.slice(0, 7))} is not on GitHub yet: these links work once ${esc(REPO.branch)} is pushed.</p>`}</div>`;
+    return `<div class="openin"><span class="k">Code opens in</span><div class="seg">${[...(WEB ? [['web', WEB.name]] : []), ['vscode', 'VS Code'], ['cursor', 'Cursor']].map(([k, l]) => `<button type="button" data-open="${k}" class="${PREF.open === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+      ${PREF.open !== 'web' ? `<label class="root"><span>Your checkout of ${esc(REPO.name)}</span><input type="text" data-root value="${esc(PREF.root)}" placeholder="/path/to/${esc(REPO.name)}" spellcheck="false" autocomplete="off"></label>` : REPO.pushed ? '' : `<p class="warn">Commit ${esc(REPO.sha.slice(0, 7))} is not on ${esc(WEB.name)} yet: these links work once ${esc(REPO.branch)} is pushed.</p>`}</div>`;
   }
   function partCode(k, title) {
     const c = k.item && k.item.code; if (!c || !c.files) return '';
@@ -1109,7 +1120,7 @@ FIGS3D.push({ id: 'az', name: '__NAME__', mod: (() => {
         const same = sel.base === sel.head;
         ins.innerHTML = `<button type="button" class="back" data-act="branch">← Leave the branch view</button>
           <div class="head"><span class="k">Compare branches</span>${ctl}<h2>${same ? 'Pick two different branches' : 'This pair is not in the build'}</h2>
-          ${same ? '' : `<p>This page carries the ${CM.list.length} comparisons made when it was built. To add ${esc(lab(sel.base))} → ${esc(lab(sel.head))}, build it again with:</p><pre class="sig">archivision repo ${esc(REPO.root)} --compare ${esc(sel.base)}..${esc(sel.head)}</pre>`}</div>`;
+          ${same ? '' : `<p>This page carries the ${CM.list.length} comparisons made when it was built. To add ${esc(lab(sel.base))} → ${esc(lab(sel.head))}, build it again with:</p><pre class="sig">archivision repo ${esc(REPO.root || REPO.name)} --compare ${esc(sel.base)}..${esc(sel.head)}</pre>`}</div>`;
         return;
       }
       const day = new Date(B.t * 1000).toISOString().slice(0, 10);
@@ -1119,7 +1130,7 @@ FIGS3D.push({ id: 'az', name: '__NAME__', mod: (() => {
           <p class="meta">${plural(B.ahead, 'commit')} on ${esc(B.hl)} that ${esc(B.bl)} does not have · ${plural(B.behind, 'commit')} the other way · last commit ${day}</p>
           ${B.inc ? `<p class="meta"><b class="gap">${esc(B.inc)}</b></p>` : ''}
           ${B.f.length ? `<p>${B.src} of them are code in ${esc(ROOTS_TXT)}, in ${plural(B.mods.length, 'block')}, touching ${plural(B.nsym, 'top-level symbol')}. Lit blocks hold the changes; dashed arcs come from blocks that call the changed code. Open a block to see which parts and functions changed.</p>` : `<p>${esc(B.hl)} has no changes that ${esc(B.bl)} lacks.</p>`}
-          ${REPO.remote ? `<a class="src" href="${esc(`${REPO.remote}/compare/${encodeURIComponent(B.bl)}...${encodeURIComponent(B.hl)}`)}" target="_blank" rel="noopener" data-kind="compare" data-base="${esc(B.bl)}" data-head="${esc(B.hl)}"><span>Compare ${esc(B.bl)}…${esc(B.hl)} on GitHub</span><i aria-hidden="true">↗</i></a>` : ''}</div>
+          ${WEB ? `<a class="src" href="${esc(REPO.remote + WEB.compare(B.bl, B.hl))}" target="_blank" rel="noopener" data-kind="compare" data-base="${esc(B.bl)}" data-head="${esc(B.hl)}"><span>Compare ${esc(B.bl)}…${esc(B.hl)} on ${esc(WEB.name)}</span><i aria-hidden="true">↗</i></a>` : ''}</div>
         ${B.mods.length ? `<section><span class="k">Blocks with changes</span>${B.mods.slice().sort((a, b) => b[1] - a[1]).map(([m, nf, ps]) => MOD[m] ? row(`data-m="${m}"`, '●', MOD[m].name, plural(nf, 'file'), ps.map(p => (MOD[m].parts.find(x => x.id === p) || {}).name).filter(Boolean).join(', '), false, true) : '').join('')}</section>` : ''}
         ${Object.keys(B.blast).length ? `<section><span class="k">Who calls the changed code</span>${Object.entries(B.blast).filter(([b]) => MOD[b]).map(([b, l]) => row(`data-m="${b}"`, '←', MOD[b].name, '', `called from ${l.slice(0, 4).map(([a, k]) => `${MOD[a] ? MOD[a].short : a} (${k})`).join(', ')}${l.length > 4 ? ` +${l.length - 4}` : ''}`)).join('')}</section>` : ''}
         ${B.db.length ? `<section><span class="k">Database groups with changed models</span>${B.db.map(n => row(`data-m="P${n}"`, String(n).padStart(2, '0'), GROUP[n].name, `${GROUP[n].models.filter(m => B.models.includes(m)).length} changed`, B.models.filter(m => GROUP[n].models.includes(m)).join(', '))).join('')}</section>` : ''}
@@ -1431,7 +1442,7 @@ FIGS3D.push({ id: 'az', name: '__NAME__', mod: (() => {
     refresh();
   }
 
-  window.__az3 = { findAll, goTo, openFind, findEl: () => findEl, NODE, VIS, st, prog, TXT, PINS, PICK, open, back1, select, pickAt, onClick, playJourney, frameBox, boxFor, FREE, tipEl: () => tipEl, tip: () => tip, ins, key, cam: () => camera, W, TS, BOX0, AZ, href, PREF, setBranch, codeFor, flowsG, PORTV, SCENE, pickCmp, cmp: () => CUR_C, CM };
+  window.__az3 = { href, diffHref: (b, h) => WEB ? REPO.remote + WEB.compare(b, h) : null, WEB, findAll, goTo, openFind, findEl: () => findEl, NODE, VIS, st, prog, TXT, PINS, PICK, open, back1, select, pickAt, onClick, playJourney, frameBox, boxFor, FREE, tipEl: () => tipEl, tip: () => tip, ins, key, cam: () => camera, W, TS, BOX0, AZ, href, PREF, setBranch, codeFor, flowsG, PORTV, SCENE, pickCmp, cmp: () => CUR_C, CM };
 
   return {
     group: g0, readout: say, demo: () => { st.touched = false; demo(); }, stop: () => {},

@@ -1,6 +1,6 @@
 'use strict';
-// The npm package: what `npm pack` puts in it is what runs (bin, lib, the Python reader, the page assets, the shop
-// example) and the papers that go with it, nothing else: no tests, fixtures or anything outside that list.
+// The npm package: what `npm pack` puts in it is what runs (bin, lib, the Python reader, the page assets, the agent
+// skill, the shop example) and the papers that go with it, nothing else: no tests, fixtures or anything outside that list.
 const test = require('node:test'), assert = require('node:assert/strict');
 const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
 
@@ -11,9 +11,9 @@ const packed = skip ? [] : JSON.parse(npm.stdout)[0].files;
 const paths = new Set(packed.map(f => f.path));
 
 test('package: only the runtime and its papers go to npm', { skip }, () => {
-  const allowed = /^(bin\/[^/]+\.js|lib\/.+\.js|python\/scan\.py|assets\/(figure\.js|shell-3d\.html|ISO-GLOW-LICENSE)|examples\/shop\/[^/]+|package\.json|README\.md|LICENSE|NOTICE|CHANGELOG\.md)$/;
+  const allowed = /^(bin\/[^/]+\.js|lib\/.+\.js|python\/scan\.py|assets\/(figure\.js|shell-3d\.html|ISO-GLOW-LICENSE)|skills\/archivision\/SKILL\.md|examples\/shop\/[^/]+|package\.json|README\.md|LICENSE|NOTICE|CHANGELOG\.md)$/;
   assert.deepEqual([...paths].filter(p => !allowed.test(p)), []);
-  for (const p of ['bin/archivision.js', 'lib/index.js', 'python/scan.py', 'assets/figure.js', 'assets/shell-3d.html', 'assets/ISO-GLOW-LICENSE', 'LICENSE', 'NOTICE', 'README.md', 'CHANGELOG.md'])
+  for (const p of ['bin/archivision.js', 'lib/index.js', 'python/scan.py', 'assets/figure.js', 'assets/shell-3d.html', 'assets/ISO-GLOW-LICENSE', 'skills/archivision/SKILL.md', 'LICENSE', 'NOTICE', 'README.md', 'CHANGELOG.md'])
     assert.ok(paths.has(p), `${p} is in the package`);
   // the command is executable as installed
   assert.ok(packed.find(f => f.path === 'bin/archivision.js').mode & 0o111, 'bin/archivision.js is executable');
@@ -44,4 +44,18 @@ test('package: published as archivision, MIT, with both commands', () => {
   assert.equal(pkg.private, undefined);
   assert.deepEqual(Object.keys(pkg.bin).sort(), ['archivision', 'birdview']);
   assert.ok(Object.keys(pkg.dependencies).every(d => d === 'typescript'), 'typescript is the only runtime dependency');
+  // three.js, which only --offline reads, is an optional peer at the version the page is written for: never installed
+  // with archivision, and the one the tests run against
+  assert.deepEqual([pkg.peerDependencies.three, pkg.peerDependenciesMeta.three.optional, pkg.devDependencies.three], [require('../lib/page').THREE_VERSION, true, require('../lib/page').THREE_VERSION]);
+});
+
+test('package: the agent skill says when to use it, and names only commands and flags the CLI has', () => {
+  const md = fs.readFileSync(path.join(ROOT, 'skills', 'archivision', 'SKILL.md'), 'utf8'), head = md.match(/^---\n([\s\S]*?)\n---\n/);
+  assert.ok(head, 'front matter');
+  assert.match(head[1], /^name: archivision$/m);
+  const desc = (head[1].match(/^description: (.+)$/m) || [])[1] || '';
+  assert.ok(desc.length > 40 && desc.length <= 1024 && !/[<>]/.test(desc), `description: ${desc}`);
+  const help = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'archivision.js'), '--help'], { encoding: 'utf8' }).stdout;
+  const flags = [...new Set([...md.matchAll(/(?<![\w-])--([a-z][a-z-]+)/g)].map(m => m[1]))];
+  assert.deepEqual(flags.filter(f => !help.includes(`--${f}`)), [], 'every flag the skill names is in --help');
 });
