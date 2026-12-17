@@ -1,0 +1,151 @@
+{
+  "strict": false,
+  "status": "evaluated",
+  "phases": {
+    "spec_compile": "ran",
+    "static_graph": "ran",
+    "code_boundaries": "ran",
+    "drift_and_pins": "ran"
+  },
+  "entities": 26,
+  "active_changes": [],
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "rule": "pin/needs-update",
+      "message": "`.ael/ael.pins` is missing. The spec binds 6 signature(s), verifier(s), or label(s) that are not pinned. Run `ael pin`.",
+      "entity": null,
+      "loc": null,
+      "fix_in_code": "No code change is needed. The pins do not match the current bindings.",
+      "escalate_hint": "For a first spec, review the bindings and run `ael pin`. For an existing spec, ask the user to review the bindings and update the pins. This rule cannot be waived.",
+      "doc": "ael doc pin/needs-update"
+    },
+    {
+      "severity": "error",
+      "rule": "arch/forbidden-dep",
+      "message": "`apps/web/src/components/admin/DiscountTable.tsx` (component.web_components) imports `@corner/db` (component.db), which is forbidden by `component.web_components` [per: decision.ui_through_domain]",
+      "entity": {
+        "kind": "component",
+        "id": "web_components"
+      },
+      "loc": {
+        "file": "apps/web/src/components/admin/DiscountTable.tsx",
+        "line": 4
+      },
+      "governing_decisions": [
+        {
+          "key": {
+            "kind": "decision",
+            "id": "ui_through_domain"
+          },
+          "title": "The web app goes through the domain packages",
+          "statement": "Pages, components, actions and routes reach the database only through the auth, catalog, orders and payments packages.",
+          "rationale": "Each package guards the rules of its own tables. A page that reads the database client skips them.",
+          "rejected_alternatives": {
+            "prisma_in_pages": "Queries in pages are quick to write, and then stock and price rules live in two places."
+          }
+        }
+      ],
+      "fix_in_code": "Eliminate the direct `uses`, `calls`, `reads`, `writes`, or source import into the forbidden component, routing through an allowed intermediary if needed.",
+      "escalate_hint": "Escalate if the dependency is structurally required and a `forbids` edge or `Change` waiver must be revised. Do not re-propose already-rejected alternatives: prisma_in_pages.",
+      "doc": "ael doc arch/forbidden-dep"
+    },
+    {
+      "severity": "error",
+      "rule": "arch/forbidden-dep",
+      "message": "`apps/web/src/components/checkout/AddressForm.tsx` (component.web_components) imports `@corner/db` (component.db), which is forbidden by `component.web_components` [per: decision.ui_through_domain]",
+      "entity": {
+        "kind": "component",
+        "id": "web_components"
+      },
+      "loc": {
+        "file": "apps/web/src/components/checkout/AddressForm.tsx",
+        "line": 1
+      },
+      "governing_decisions": [
+        {
+          "key": {
+            "kind": "decision",
+            "id": "ui_through_domain"
+          },
+          "title": "The web app goes through the domain packages",
+          "statement": "Pages, components, actions and routes reach the database only through the auth, catalog, orders and payments packages.",
+          "rationale": "Each package guards the rules of its own tables. A page that reads the database client skips them.",
+          "rejected_alternatives": {
+            "prisma_in_pages": "Queries in pages are quick to write, and then stock and price rules live in two places."
+          }
+        }
+      ],
+      "fix_in_code": "Eliminate the direct `uses`, `calls`, `reads`, `writes`, or source import into the forbidden component, routing through an allowed intermediary if needed.",
+      "escalate_hint": "Escalate if the dependency is structurally required and a `forbids` edge or `Change` waiver must be revised. Do not re-propose already-rejected alternatives: prisma_in_pages.",
+      "doc": "ael doc arch/forbidden-dep"
+    },
+    {
+      "severity": "error",
+      "rule": "arch/forbidden-dep",
+      "message": "`apps/web/src/components/checkout/CheckoutForm.tsx` (component.web_components) imports `@corner/db` (component.db), which is forbidden by `component.web_components` [per: decision.ui_through_domain]",
+      "entity": {
+        "kind": "component",
+        "id": "web_components"
+      },
+      "loc": {
+        "file": "apps/web/src/components/checkout/CheckoutForm.tsx",
+        "line": 4
+      },
+      "governing_decisions": [
+        {
+          "key": {
+            "kind": "decision",
+            "id": "ui_through_domain"
+          },
+          "title": "The web app goes through the domain packages",
+          "statement": "Pages, components, actions and routes reach the database only through the auth, catalog, orders and payments packages.",
+          "rationale": "Each package guards the rules of its own tables. A page that reads the database client skips them.",
+          "rejected_alternatives": {
+            "prisma_in_pages": "Queries in pages are quick to write, and then stock and price rules live in two places."
+          }
+        }
+      ],
+      "fix_in_code": "Eliminate the direct `uses`, `calls`, `reads`, `writes`, or source import into the forbidden component, routing through an allowed intermediary if needed.",
+      "escalate_hint": "Escalate if the dependency is structurally required and a `forbids` edge or `Change` waiver must be revised. Do not re-propose already-rejected alternatives: prisma_in_pages.",
+      "doc": "ael doc arch/forbidden-dep"
+    },
+    {
+      "severity": "error",
+      "rule": "arch/forbidden-dep",
+      "message": "`apps/web/src/lib/staff.ts` (component.web_lib) imports `@corner/db` (component.db), which is forbidden by `component.web_lib` [per: decision.ui_through_domain]",
+      "entity": {
+        "kind": "component",
+        "id": "web_lib"
+      },
+      "loc": {
+        "file": "apps/web/src/lib/staff.ts",
+        "line": 4
+      },
+      "governing_decisions": [
+        {
+          "key": {
+            "kind": "decision",
+            "id": "ui_through_domain"
+          },
+          "title": "The web app goes through the domain packages",
+          "statement": "Pages, components, actions and routes reach the database only through the auth, catalog, orders and payments packages.",
+          "rationale": "Each package guards the rules of its own tables. A page that reads the database client skips them.",
+          "rejected_alternatives": {
+            "prisma_in_pages": "Queries in pages are quick to write, and then stock and price rules live in two places."
+          }
+        }
+      ],
+      "fix_in_code": "Eliminate the direct `uses`, `calls`, `reads`, `writes`, or source import into the forbidden component, routing through an allowed intermediary if needed.",
+      "escalate_hint": "Escalate if the dependency is structurally required and a `forbids` edge or `Change` waiver must be revised. Do not re-propose already-rejected alternatives: prisma_in_pages.",
+      "doc": "ael doc arch/forbidden-dep"
+    }
+  ],
+  "coverage": {
+    "modeled_public_symbols": 248,
+    "total_public_symbols": 248
+  },
+  "coverage_label": "public source symbols covered by component ownership or explicit anchors",
+  "resolved_verifiers": 1,
+  "total_verifiers": 1
+}
