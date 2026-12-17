@@ -1,0 +1,3260 @@
+{
+  "view": "query",
+  "query": "",
+  "matches": [
+    {
+      "entity": {
+        "key": {
+          "kind": "requirement",
+          "id": "no_oversell"
+        },
+        "title": "No overselling",
+        "statement": "A checkout succeeds only when every line of the order has stock reserved for it.",
+        "body": {
+          "Requirement": {}
+        },
+        "loc": {
+          "file": ".ael/system.k",
+          "line": 5
+        }
+      },
+      "impl_binding": {
+        "verified_by": [
+          {
+            "kind": "file",
+            "path": "packages/catalog/tests/stock.test.ts",
+            "purpose": "Reserves a short line and expects the whole checkout to be refused."
+          }
+        ]
+      },
+      "incoming": [
+        {
+          "src": {
+            "kind": "component",
+            "id": "catalog"
+          },
+          "rel": "satisfies",
+          "dst": {
+            "kind": "requirement",
+            "id": "no_oversell"
+          }
+        },
+        {
+          "src": {
+            "kind": "flow",
+            "id": "checkout"
+          },
+          "rel": "satisfies",
+          "dst": {
+            "kind": "requirement",
+            "id": "no_oversell"
+          }
+        }
+      ]
+    },
+    {
+      "entity": {
+        "key": {
+          "kind": "component",
+          "id": "auth"
+        },
+        "title": "Auth",
+        "statement": "Signs customers in by magic link and staff by SSO, and keeps their sessions.",
+        "body": {
+          "Component": {
+            "external": false,
+            "visibility": "public",
+            "uses": [
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "db"
+                },
+                "purpose": "Calls the functions db exports."
+              }
+            ],
+            "forbids": [
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "web"
+                },
+                "reason": "Lower layers never import the layers above them or their siblings' internals."
+              }
+            ]
+          }
+        },
+        "loc": {
+          "file": ".ael/system.k",
+          "line": 83
+        }
+      },
+      "impl_binding": {
+        "owns": [
+          "packages/auth/src/**"
+        ]
+      },
+      "outgoing": [
+        {
+          "src": {
+            "kind": "component",
+            "id": "auth"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "db"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "auth"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "web"
+          }
+        }
+      ],
+      "incoming": [
+        {
+          "src": {
+            "kind": "component",
+            "id": "db"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "auth"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_actions"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "auth"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_api"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "auth"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_lib"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "auth"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_pages"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "auth"
+          }
+        },
+        {
+          "src": {
+            "kind": "state",
+            "id": "auth::sessions"
+          },
+          "rel": "component",
+          "dst": {
+            "kind": "component",
+            "id": "auth"
+          }
+        }
+      ]
+    },
+    {
+      "entity": {
+        "key": {
+          "kind": "component",
+          "id": "catalog"
+        },
+        "title": "Catalog",
+        "statement": "Owns products, categories and stock, and reserves stock for a checkout.",
+        "body": {
+          "Component": {
+            "external": false,
+            "visibility": "public",
+            "uses": [
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "db"
+                },
+                "purpose": "Calls the functions db exports."
+              },
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "events"
+                },
+                "purpose": "Calls the functions events exports."
+              }
+            ],
+            "forbids": [
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "web"
+                },
+                "reason": "Lower layers never import the layers above them or their siblings' internals."
+              },
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "orders"
+                },
+                "reason": "Lower layers never import the layers above them or their siblings' internals."
+              }
+            ],
+            "satisfies": [
+              {
+                "kind": "requirement",
+                "id": "no_oversell"
+              }
+            ]
+          }
+        },
+        "loc": {
+          "file": ".ael/system.k",
+          "line": 94
+        }
+      },
+      "impl_binding": {
+        "owns": [
+          "packages/catalog/src/**"
+        ]
+      },
+      "outgoing": [
+        {
+          "src": {
+            "kind": "component",
+            "id": "catalog"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "db"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "catalog"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "events"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "catalog"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "orders"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "catalog"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "web"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "catalog"
+          },
+          "rel": "satisfies",
+          "dst": {
+            "kind": "requirement",
+            "id": "no_oversell"
+          }
+        }
+      ],
+      "incoming": [
+        {
+          "src": {
+            "kind": "component",
+            "id": "db"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "catalog"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "orders"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "catalog"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_actions"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "catalog"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_api"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "catalog"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_components"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "catalog"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_lib"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "catalog"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_pages"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "catalog"
+          }
+        },
+        {
+          "src": {
+            "kind": "state",
+            "id": "catalog::stock"
+          },
+          "rel": "component",
+          "dst": {
+            "kind": "component",
+            "id": "catalog"
+          }
+        },
+        {
+          "src": {
+            "kind": "operation",
+            "id": "catalog::reserve_stock"
+          },
+          "rel": "component",
+          "dst": {
+            "kind": "component",
+            "id": "catalog"
+          }
+        }
+      ]
+    },
+    {
+      "entity": {
+        "key": {
+          "kind": "component",
+          "id": "db"
+        },
+        "title": "Database client",
+        "statement": "Exposes the Prisma client and the generated model types.",
+        "body": {
+          "Component": {
+            "external": false,
+            "visibility": "public",
+            "forbids": [
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "web"
+                },
+                "reason": "Lower layers never import the layers above them or their siblings' internals."
+              },
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "orders"
+                },
+                "reason": "Lower layers never import the layers above them or their siblings' internals."
+              },
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "catalog"
+                },
+                "reason": "Lower layers never import the layers above them or their siblings' internals."
+              },
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "payments"
+                },
+                "reason": "Lower layers never import the layers above them or their siblings' internals."
+              },
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "auth"
+                },
+                "reason": "Lower layers never import the layers above them or their siblings' internals."
+              },
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "events"
+                },
+                "reason": "Lower layers never import the layers above them or their siblings' internals."
+              }
+            ]
+          }
+        },
+        "loc": {
+          "file": ".ael/system.k",
+          "line": 128
+        }
+      },
+      "impl_binding": {
+        "owns": [
+          "packages/db/src/**"
+        ]
+      },
+      "outgoing": [
+        {
+          "src": {
+            "kind": "component",
+            "id": "db"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "auth"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "db"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "catalog"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "db"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "events"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "db"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "orders"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "db"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "payments"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "db"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "web"
+          }
+        }
+      ],
+      "incoming": [
+        {
+          "src": {
+            "kind": "component",
+            "id": "auth"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "db"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "catalog"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "db"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "events"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "db"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "orders"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "db"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "payments"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "db"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_actions"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "db"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_api"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "db"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_components"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "db"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_lib"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "db"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_pages"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "db"
+          }
+        }
+      ]
+    },
+    {
+      "entity": {
+        "key": {
+          "kind": "component",
+          "id": "events"
+        },
+        "title": "Event bus",
+        "statement": "Publishes and subscribes to the shop's events over NATS.",
+        "body": {
+          "Component": {
+            "external": false,
+            "visibility": "public",
+            "forbids": [
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "web"
+                },
+                "reason": "Lower layers never import the layers above them or their siblings' internals."
+              },
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "db"
+                },
+                "reason": "Lower layers never import the layers above them or their siblings' internals."
+              }
+            ]
+          }
+        },
+        "loc": {
+          "file": ".ael/system.k",
+          "line": 138
+        }
+      },
+      "impl_binding": {
+        "owns": [
+          "packages/events/src/**"
+        ]
+      },
+      "outgoing": [
+        {
+          "src": {
+            "kind": "component",
+            "id": "events"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "db"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "events"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "web"
+          }
+        }
+      ],
+      "incoming": [
+        {
+          "src": {
+            "kind": "component",
+            "id": "catalog"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "events"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "db"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "events"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "orders"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "events"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "payments"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "events"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_actions"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "events"
+          }
+        }
+      ]
+    },
+    {
+      "entity": {
+        "key": {
+          "kind": "component",
+          "id": "fulfilment"
+        },
+        "title": "Fulfilment",
+        "statement": "Lambda service that buys shipping labels and tracks parcels for paid orders.",
+        "body": {
+          "Component": {
+            "external": false,
+            "visibility": "public"
+          }
+        },
+        "loc": {
+          "file": ".ael/system.k",
+          "line": 148
+        }
+      },
+      "impl_binding": {
+        "owns": [
+          "services/fulfilment/*.py"
+        ]
+      }
+    },
+    {
+      "entity": {
+        "key": {
+          "kind": "component",
+          "id": "notifier"
+        },
+        "title": "Notifier",
+        "statement": "Lambda service that emails customers when an order changes.",
+        "body": {
+          "Component": {
+            "external": false,
+            "visibility": "public"
+          }
+        },
+        "loc": {
+          "file": ".ael/system.k",
+          "line": 157
+        }
+      },
+      "impl_binding": {
+        "owns": [
+          "services/notifier/*.py"
+        ]
+      }
+    },
+    {
+      "entity": {
+        "key": {
+          "kind": "component",
+          "id": "orders"
+        },
+        "title": "Orders",
+        "statement": "Prices a cart, receives an order, reserves its stock and confirms it once paid.",
+        "body": {
+          "Component": {
+            "external": false,
+            "visibility": "public",
+            "uses": [
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "db"
+                },
+                "purpose": "Calls the functions db exports."
+              },
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "events"
+                },
+                "purpose": "Calls the functions events exports."
+              },
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "catalog"
+                },
+                "purpose": "Calls the functions catalog exports."
+              }
+            ],
+            "forbids": [
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "web"
+                },
+                "reason": "Lower layers never import the layers above them or their siblings' internals."
+              },
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "payments"
+                },
+                "reason": "Lower layers never import the layers above them or their siblings' internals."
+              }
+            ]
+          }
+        },
+        "loc": {
+          "file": ".ael/system.k",
+          "line": 106
+        }
+      },
+      "impl_binding": {
+        "owns": [
+          "packages/orders/src/**"
+        ]
+      },
+      "outgoing": [
+        {
+          "src": {
+            "kind": "component",
+            "id": "orders"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "catalog"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "orders"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "db"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "orders"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "events"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "orders"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "payments"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "orders"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "web"
+          }
+        }
+      ],
+      "incoming": [
+        {
+          "src": {
+            "kind": "component",
+            "id": "catalog"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "orders"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "db"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "orders"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_actions"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "orders"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_api"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "orders"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_components"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "orders"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_lib"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "orders"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_pages"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "orders"
+          }
+        },
+        {
+          "src": {
+            "kind": "state",
+            "id": "orders::orders"
+          },
+          "rel": "component",
+          "dst": {
+            "kind": "component",
+            "id": "orders"
+          }
+        },
+        {
+          "src": {
+            "kind": "operation",
+            "id": "orders::receive_order"
+          },
+          "rel": "component",
+          "dst": {
+            "kind": "component",
+            "id": "orders"
+          }
+        },
+        {
+          "src": {
+            "kind": "operation",
+            "id": "orders::reserve_order"
+          },
+          "rel": "component",
+          "dst": {
+            "kind": "component",
+            "id": "orders"
+          }
+        }
+      ]
+    },
+    {
+      "entity": {
+        "key": {
+          "kind": "component",
+          "id": "payments"
+        },
+        "title": "Payments",
+        "statement": "Creates Stripe payment intents, handles the webhook and issues refunds.",
+        "body": {
+          "Component": {
+            "external": false,
+            "visibility": "public",
+            "uses": [
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "db"
+                },
+                "purpose": "Calls the functions db exports."
+              },
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "events"
+                },
+                "purpose": "Calls the functions events exports."
+              }
+            ],
+            "forbids": [
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "web"
+                },
+                "reason": "Lower layers never import the layers above them or their siblings' internals."
+              }
+            ]
+          }
+        },
+        "loc": {
+          "file": ".ael/system.k",
+          "line": 117
+        }
+      },
+      "impl_binding": {
+        "owns": [
+          "packages/payments/src/**"
+        ]
+      },
+      "outgoing": [
+        {
+          "src": {
+            "kind": "component",
+            "id": "payments"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "db"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "payments"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "events"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "payments"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "web"
+          }
+        }
+      ],
+      "incoming": [
+        {
+          "src": {
+            "kind": "component",
+            "id": "db"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "payments"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "orders"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "payments"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_actions"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "payments"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_api"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "payments"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_lib"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "payments"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_pages"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "payments"
+          }
+        },
+        {
+          "src": {
+            "kind": "state",
+            "id": "payments::payments"
+          },
+          "rel": "component",
+          "dst": {
+            "kind": "component",
+            "id": "payments"
+          }
+        }
+      ]
+    },
+    {
+      "entity": {
+        "key": {
+          "kind": "component",
+          "id": "web"
+        },
+        "title": "Web app",
+        "statement": "The Next.js storefront and back office that customers and staff use.",
+        "body": {
+          "Component": {
+            "external": false,
+            "visibility": "public"
+          }
+        },
+        "loc": {
+          "file": ".ael/system.k",
+          "line": 18
+        }
+      },
+      "incoming": [
+        {
+          "src": {
+            "kind": "component",
+            "id": "auth"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "web"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "catalog"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "web"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "db"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "web"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "events"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "web"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "orders"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "web"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "payments"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "web"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_actions"
+          },
+          "rel": "parent",
+          "dst": {
+            "kind": "component",
+            "id": "web"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_api"
+          },
+          "rel": "parent",
+          "dst": {
+            "kind": "component",
+            "id": "web"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_components"
+          },
+          "rel": "parent",
+          "dst": {
+            "kind": "component",
+            "id": "web"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_lib"
+          },
+          "rel": "parent",
+          "dst": {
+            "kind": "component",
+            "id": "web"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_pages"
+          },
+          "rel": "parent",
+          "dst": {
+            "kind": "component",
+            "id": "web"
+          }
+        },
+        {
+          "src": {
+            "kind": "decision",
+            "id": "ui_through_domain"
+          },
+          "rel": "governs",
+          "dst": {
+            "kind": "component",
+            "id": "web"
+          }
+        }
+      ]
+    },
+    {
+      "entity": {
+        "key": {
+          "kind": "component",
+          "id": "web_actions"
+        },
+        "title": "Server actions",
+        "statement": "Receives form posts from the pages and calls the domain packages.",
+        "body": {
+          "Component": {
+            "parent": {
+              "kind": "component",
+              "id": "web"
+            },
+            "external": false,
+            "visibility": "public",
+            "uses": [
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "web_lib"
+                },
+                "purpose": "Calls the functions web_lib exports."
+              },
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "catalog"
+                },
+                "purpose": "Calls the functions catalog exports."
+              },
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "orders"
+                },
+                "purpose": "Calls the functions orders exports."
+              },
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "payments"
+                },
+                "purpose": "Calls the functions payments exports."
+              },
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "auth"
+                },
+                "purpose": "Calls the functions auth exports."
+              },
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "events"
+                },
+                "purpose": "Calls the functions events exports."
+              }
+            ],
+            "forbids": [
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "db"
+                },
+                "per": [
+                  {
+                    "kind": "decision",
+                    "id": "ui_through_domain"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "loc": {
+          "file": ".ael/system.k",
+          "line": 47
+        }
+      },
+      "impl_binding": {
+        "owns": [
+          "apps/web/src/app/actions/**"
+        ]
+      },
+      "outgoing": [
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_actions"
+          },
+          "rel": "parent",
+          "dst": {
+            "kind": "component",
+            "id": "web"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_actions"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "auth"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_actions"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "catalog"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_actions"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "events"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_actions"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "orders"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_actions"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "payments"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_actions"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "web_lib"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_actions"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "db"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_actions"
+          },
+          "rel": "forbids_per",
+          "dst": {
+            "kind": "decision",
+            "id": "ui_through_domain"
+          }
+        }
+      ],
+      "incoming": [
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_components"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "web_actions"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_pages"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "web_actions"
+          }
+        },
+        {
+          "src": {
+            "kind": "operation",
+            "id": "web_actions::start_checkout"
+          },
+          "rel": "component",
+          "dst": {
+            "kind": "component",
+            "id": "web_actions"
+          }
+        }
+      ]
+    },
+    {
+      "entity": {
+        "key": {
+          "kind": "component",
+          "id": "web_api"
+        },
+        "title": "API routes",
+        "statement": "Serves the HTTP routes, the Stripe webhook and the middleware.",
+        "body": {
+          "Component": {
+            "parent": {
+              "kind": "component",
+              "id": "web"
+            },
+            "external": false,
+            "visibility": "public",
+            "uses": [
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "web_lib"
+                },
+                "purpose": "Calls the functions web_lib exports."
+              },
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "catalog"
+                },
+                "purpose": "Calls the functions catalog exports."
+              },
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "orders"
+                },
+                "purpose": "Calls the functions orders exports."
+              },
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "payments"
+                },
+                "purpose": "Calls the functions payments exports."
+              },
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "auth"
+                },
+                "purpose": "Calls the functions auth exports."
+              }
+            ],
+            "forbids": [
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "db"
+                },
+                "per": [
+                  {
+                    "kind": "decision",
+                    "id": "ui_through_domain"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "loc": {
+          "file": ".ael/system.k",
+          "line": 59
+        }
+      },
+      "impl_binding": {
+        "owns": [
+          "apps/web/src/app/api/**",
+          "apps/web/src/app/sign-in/verify/**",
+          "apps/web/src/middleware.ts"
+        ]
+      },
+      "outgoing": [
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_api"
+          },
+          "rel": "parent",
+          "dst": {
+            "kind": "component",
+            "id": "web"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_api"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "auth"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_api"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "catalog"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_api"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "orders"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_api"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "payments"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_api"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "web_lib"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_api"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "db"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_api"
+          },
+          "rel": "forbids_per",
+          "dst": {
+            "kind": "decision",
+            "id": "ui_through_domain"
+          }
+        }
+      ]
+    },
+    {
+      "entity": {
+        "key": {
+          "kind": "component",
+          "id": "web_components"
+        },
+        "title": "Components",
+        "statement": "Holds the React components the pages are built from.",
+        "body": {
+          "Component": {
+            "parent": {
+              "kind": "component",
+              "id": "web"
+            },
+            "external": false,
+            "visibility": "public",
+            "uses": [
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "web_actions"
+                },
+                "purpose": "Calls the functions web_actions exports."
+              },
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "web_lib"
+                },
+                "purpose": "Calls the functions web_lib exports."
+              },
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "orders"
+                },
+                "purpose": "Calls the functions orders exports."
+              },
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "catalog"
+                },
+                "purpose": "Calls the functions catalog exports."
+              }
+            ],
+            "forbids": [
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "db"
+                },
+                "per": [
+                  {
+                    "kind": "decision",
+                    "id": "ui_through_domain"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "loc": {
+          "file": ".ael/system.k",
+          "line": 35
+        }
+      },
+      "impl_binding": {
+        "owns": [
+          "apps/web/src/components/**"
+        ]
+      },
+      "outgoing": [
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_components"
+          },
+          "rel": "parent",
+          "dst": {
+            "kind": "component",
+            "id": "web"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_components"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "catalog"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_components"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "orders"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_components"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "web_actions"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_components"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "web_lib"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_components"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "db"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_components"
+          },
+          "rel": "forbids_per",
+          "dst": {
+            "kind": "decision",
+            "id": "ui_through_domain"
+          }
+        }
+      ],
+      "incoming": [
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_pages"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "web_components"
+          }
+        }
+      ]
+    },
+    {
+      "entity": {
+        "key": {
+          "kind": "component",
+          "id": "web_lib"
+        },
+        "title": "Web helpers",
+        "statement": "Holds the checkout, cart cookie, customer and formatting helpers of the web app.",
+        "body": {
+          "Component": {
+            "parent": {
+              "kind": "component",
+              "id": "web"
+            },
+            "external": false,
+            "visibility": "public",
+            "uses": [
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "catalog"
+                },
+                "purpose": "Calls the functions catalog exports."
+              },
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "orders"
+                },
+                "purpose": "Calls the functions orders exports."
+              },
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "payments"
+                },
+                "purpose": "Calls the functions payments exports."
+              },
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "auth"
+                },
+                "purpose": "Calls the functions auth exports."
+              }
+            ],
+            "forbids": [
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "db"
+                },
+                "per": [
+                  {
+                    "kind": "decision",
+                    "id": "ui_through_domain"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "loc": {
+          "file": ".ael/system.k",
+          "line": 71
+        }
+      },
+      "impl_binding": {
+        "owns": [
+          "apps/web/src/lib/**"
+        ]
+      },
+      "outgoing": [
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_lib"
+          },
+          "rel": "parent",
+          "dst": {
+            "kind": "component",
+            "id": "web"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_lib"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "auth"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_lib"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "catalog"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_lib"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "orders"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_lib"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "payments"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_lib"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "db"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_lib"
+          },
+          "rel": "forbids_per",
+          "dst": {
+            "kind": "decision",
+            "id": "ui_through_domain"
+          }
+        }
+      ],
+      "incoming": [
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_actions"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "web_lib"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_api"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "web_lib"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_components"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "web_lib"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_pages"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "web_lib"
+          }
+        },
+        {
+          "src": {
+            "kind": "operation",
+            "id": "web_lib::begin_checkout"
+          },
+          "rel": "component",
+          "dst": {
+            "kind": "component",
+            "id": "web_lib"
+          }
+        }
+      ]
+    },
+    {
+      "entity": {
+        "key": {
+          "kind": "component",
+          "id": "web_pages"
+        },
+        "title": "Pages",
+        "statement": "Renders the storefront, account and back-office pages.",
+        "body": {
+          "Component": {
+            "parent": {
+              "kind": "component",
+              "id": "web"
+            },
+            "external": false,
+            "visibility": "public",
+            "uses": [
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "web_components"
+                },
+                "purpose": "Calls the functions web_components exports."
+              },
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "web_actions"
+                },
+                "purpose": "Calls the functions web_actions exports."
+              },
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "web_lib"
+                },
+                "purpose": "Calls the functions web_lib exports."
+              },
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "catalog"
+                },
+                "purpose": "Calls the functions catalog exports."
+              },
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "orders"
+                },
+                "purpose": "Calls the functions orders exports."
+              },
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "payments"
+                },
+                "purpose": "Calls the functions payments exports."
+              },
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "auth"
+                },
+                "purpose": "Calls the functions auth exports."
+              }
+            ],
+            "forbids": [
+              {
+                "target": {
+                  "kind": "component",
+                  "id": "db"
+                },
+                "per": [
+                  {
+                    "kind": "decision",
+                    "id": "ui_through_domain"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "loc": {
+          "file": ".ael/system.k",
+          "line": 23
+        }
+      },
+      "impl_binding": {
+        "owns": [
+          "apps/web/src/app/account/**",
+          "apps/web/src/app/admin/**",
+          "apps/web/src/app/cart/**",
+          "apps/web/src/app/categories/**",
+          "apps/web/src/app/checkout/**",
+          "apps/web/src/app/layout.tsx",
+          "apps/web/src/app/page.tsx",
+          "apps/web/src/app/products/**",
+          "apps/web/src/app/search/**",
+          "apps/web/src/app/sign-in/check-email/**",
+          "apps/web/src/app/sign-in/page.tsx"
+        ]
+      },
+      "outgoing": [
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_pages"
+          },
+          "rel": "parent",
+          "dst": {
+            "kind": "component",
+            "id": "web"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_pages"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "auth"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_pages"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "catalog"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_pages"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "orders"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_pages"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "payments"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_pages"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "web_actions"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_pages"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "web_components"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_pages"
+          },
+          "rel": "uses",
+          "dst": {
+            "kind": "component",
+            "id": "web_lib"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_pages"
+          },
+          "rel": "forbids",
+          "dst": {
+            "kind": "component",
+            "id": "db"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_pages"
+          },
+          "rel": "forbids_per",
+          "dst": {
+            "kind": "decision",
+            "id": "ui_through_domain"
+          }
+        }
+      ]
+    },
+    {
+      "entity": {
+        "key": {
+          "kind": "state",
+          "id": "auth::sessions"
+        },
+        "title": "Users and sessions",
+        "statement": "Postgres tables: User, Session, VerificationToken, StaffMember.",
+        "body": {
+          "State": {
+            "component": {
+              "kind": "component",
+              "id": "auth"
+            },
+            "form": "store",
+            "persistence": "disk",
+            "access": "owner_only"
+          }
+        },
+        "loc": {
+          "file": ".ael/system.k",
+          "line": 182
+        }
+      },
+      "outgoing": [
+        {
+          "src": {
+            "kind": "state",
+            "id": "auth::sessions"
+          },
+          "rel": "component",
+          "dst": {
+            "kind": "component",
+            "id": "auth"
+          }
+        }
+      ]
+    },
+    {
+      "entity": {
+        "key": {
+          "kind": "state",
+          "id": "catalog::stock"
+        },
+        "title": "Catalog and stock",
+        "statement": "Postgres tables: Product, Variant, Category, Stock.",
+        "body": {
+          "State": {
+            "component": {
+              "kind": "component",
+              "id": "catalog"
+            },
+            "form": "store",
+            "persistence": "disk",
+            "access": "owner_only"
+          }
+        },
+        "loc": {
+          "file": ".ael/system.k",
+          "line": 174
+        }
+      },
+      "outgoing": [
+        {
+          "src": {
+            "kind": "state",
+            "id": "catalog::stock"
+          },
+          "rel": "component",
+          "dst": {
+            "kind": "component",
+            "id": "catalog"
+          }
+        }
+      ],
+      "incoming": [
+        {
+          "src": {
+            "kind": "operation",
+            "id": "catalog::reserve_stock"
+          },
+          "rel": "writes",
+          "dst": {
+            "kind": "state",
+            "id": "catalog::stock"
+          }
+        }
+      ]
+    },
+    {
+      "entity": {
+        "key": {
+          "kind": "state",
+          "id": "orders::orders"
+        },
+        "title": "Orders",
+        "statement": "Postgres tables: Order, OrderLine, Checkout, Address, Discount, Price, PriceList.",
+        "body": {
+          "State": {
+            "component": {
+              "kind": "component",
+              "id": "orders"
+            },
+            "form": "store",
+            "persistence": "disk",
+            "access": "owner_only"
+          }
+        },
+        "loc": {
+          "file": ".ael/system.k",
+          "line": 166
+        }
+      },
+      "outgoing": [
+        {
+          "src": {
+            "kind": "state",
+            "id": "orders::orders"
+          },
+          "rel": "component",
+          "dst": {
+            "kind": "component",
+            "id": "orders"
+          }
+        }
+      ],
+      "incoming": [
+        {
+          "src": {
+            "kind": "operation",
+            "id": "orders::receive_order"
+          },
+          "rel": "writes",
+          "dst": {
+            "kind": "state",
+            "id": "orders::orders"
+          }
+        },
+        {
+          "src": {
+            "kind": "operation",
+            "id": "orders::reserve_order"
+          },
+          "rel": "writes",
+          "dst": {
+            "kind": "state",
+            "id": "orders::orders"
+          }
+        }
+      ]
+    },
+    {
+      "entity": {
+        "key": {
+          "kind": "state",
+          "id": "payments::payments"
+        },
+        "title": "Payments and refunds",
+        "statement": "Postgres tables: Payment, Refund.",
+        "body": {
+          "State": {
+            "component": {
+              "kind": "component",
+              "id": "payments"
+            },
+            "form": "store",
+            "persistence": "disk",
+            "access": "owner_only"
+          }
+        },
+        "loc": {
+          "file": ".ael/system.k",
+          "line": 190
+        }
+      },
+      "outgoing": [
+        {
+          "src": {
+            "kind": "state",
+            "id": "payments::payments"
+          },
+          "rel": "component",
+          "dst": {
+            "kind": "component",
+            "id": "payments"
+          }
+        }
+      ]
+    },
+    {
+      "entity": {
+        "key": {
+          "kind": "operation",
+          "id": "catalog::reserve_stock"
+        },
+        "title": "Reserve stock",
+        "statement": "Reserves every line or none, and refuses when one line is short.",
+        "body": {
+          "Operation": {
+            "component": {
+              "kind": "component",
+              "id": "catalog"
+            },
+            "writes": [
+              {
+                "kind": "state",
+                "id": "catalog::stock"
+              }
+            ]
+          }
+        },
+        "loc": {
+          "file": ".ael/system.k",
+          "line": 240
+        }
+      },
+      "impl_binding": {
+        "code": [
+          {
+            "kind": "symbol",
+            "name": "reserveStock",
+            "file": "packages/catalog/src/stock.ts"
+          }
+        ]
+      },
+      "outgoing": [
+        {
+          "src": {
+            "kind": "operation",
+            "id": "catalog::reserve_stock"
+          },
+          "rel": "component",
+          "dst": {
+            "kind": "component",
+            "id": "catalog"
+          }
+        },
+        {
+          "src": {
+            "kind": "operation",
+            "id": "catalog::reserve_stock"
+          },
+          "rel": "writes",
+          "dst": {
+            "kind": "state",
+            "id": "catalog::stock"
+          }
+        }
+      ],
+      "incoming": [
+        {
+          "src": {
+            "kind": "operation",
+            "id": "orders::reserve_order"
+          },
+          "rel": "calls",
+          "dst": {
+            "kind": "operation",
+            "id": "catalog::reserve_stock"
+          }
+        },
+        {
+          "src": {
+            "kind": "flow",
+            "id": "checkout"
+          },
+          "rel": "steps",
+          "dst": {
+            "kind": "operation",
+            "id": "catalog::reserve_stock"
+          }
+        }
+      ]
+    },
+    {
+      "entity": {
+        "key": {
+          "kind": "operation",
+          "id": "orders::receive_order"
+        },
+        "title": "Receive order",
+        "statement": "Validates an order and stores it with its lines before reserving stock.",
+        "body": {
+          "Operation": {
+            "component": {
+              "kind": "component",
+              "id": "orders"
+            },
+            "calls": [
+              {
+                "kind": "operation",
+                "id": "orders::reserve_order"
+              }
+            ],
+            "writes": [
+              {
+                "kind": "state",
+                "id": "orders::orders"
+              }
+            ]
+          }
+        },
+        "loc": {
+          "file": ".ael/system.k",
+          "line": 218
+        }
+      },
+      "impl_binding": {
+        "code": [
+          {
+            "kind": "symbol",
+            "name": "receiveOrder",
+            "file": "packages/orders/src/receive.ts"
+          }
+        ]
+      },
+      "outgoing": [
+        {
+          "src": {
+            "kind": "operation",
+            "id": "orders::receive_order"
+          },
+          "rel": "component",
+          "dst": {
+            "kind": "component",
+            "id": "orders"
+          }
+        },
+        {
+          "src": {
+            "kind": "operation",
+            "id": "orders::receive_order"
+          },
+          "rel": "calls",
+          "dst": {
+            "kind": "operation",
+            "id": "orders::reserve_order"
+          }
+        },
+        {
+          "src": {
+            "kind": "operation",
+            "id": "orders::receive_order"
+          },
+          "rel": "writes",
+          "dst": {
+            "kind": "state",
+            "id": "orders::orders"
+          }
+        }
+      ],
+      "incoming": [
+        {
+          "src": {
+            "kind": "operation",
+            "id": "web_lib::begin_checkout"
+          },
+          "rel": "calls",
+          "dst": {
+            "kind": "operation",
+            "id": "orders::receive_order"
+          }
+        },
+        {
+          "src": {
+            "kind": "flow",
+            "id": "checkout"
+          },
+          "rel": "steps",
+          "dst": {
+            "kind": "operation",
+            "id": "orders::receive_order"
+          }
+        }
+      ]
+    },
+    {
+      "entity": {
+        "key": {
+          "kind": "operation",
+          "id": "orders::reserve_order"
+        },
+        "title": "Reserve order",
+        "statement": "Holds the stock of every line of an order for a few minutes.",
+        "body": {
+          "Operation": {
+            "component": {
+              "kind": "component",
+              "id": "orders"
+            },
+            "calls": [
+              {
+                "kind": "operation",
+                "id": "catalog::reserve_stock"
+              }
+            ],
+            "writes": [
+              {
+                "kind": "state",
+                "id": "orders::orders"
+              }
+            ]
+          }
+        },
+        "loc": {
+          "file": ".ael/system.k",
+          "line": 229
+        }
+      },
+      "impl_binding": {
+        "code": [
+          {
+            "kind": "symbol",
+            "name": "reserveOrder",
+            "file": "packages/orders/src/reserve.ts"
+          }
+        ]
+      },
+      "outgoing": [
+        {
+          "src": {
+            "kind": "operation",
+            "id": "orders::reserve_order"
+          },
+          "rel": "component",
+          "dst": {
+            "kind": "component",
+            "id": "orders"
+          }
+        },
+        {
+          "src": {
+            "kind": "operation",
+            "id": "orders::reserve_order"
+          },
+          "rel": "calls",
+          "dst": {
+            "kind": "operation",
+            "id": "catalog::reserve_stock"
+          }
+        },
+        {
+          "src": {
+            "kind": "operation",
+            "id": "orders::reserve_order"
+          },
+          "rel": "writes",
+          "dst": {
+            "kind": "state",
+            "id": "orders::orders"
+          }
+        }
+      ],
+      "incoming": [
+        {
+          "src": {
+            "kind": "operation",
+            "id": "orders::receive_order"
+          },
+          "rel": "calls",
+          "dst": {
+            "kind": "operation",
+            "id": "orders::reserve_order"
+          }
+        },
+        {
+          "src": {
+            "kind": "flow",
+            "id": "checkout"
+          },
+          "rel": "steps",
+          "dst": {
+            "kind": "operation",
+            "id": "orders::reserve_order"
+          }
+        }
+      ]
+    },
+    {
+      "entity": {
+        "key": {
+          "kind": "operation",
+          "id": "web_actions::start_checkout"
+        },
+        "title": "Start checkout",
+        "statement": "Validates the checkout form and begins a checkout for the cart.",
+        "body": {
+          "Operation": {
+            "component": {
+              "kind": "component",
+              "id": "web_actions"
+            },
+            "calls": [
+              {
+                "kind": "operation",
+                "id": "web_lib::begin_checkout"
+              }
+            ]
+          }
+        },
+        "loc": {
+          "file": ".ael/system.k",
+          "line": 198
+        }
+      },
+      "impl_binding": {
+        "code": [
+          {
+            "kind": "symbol",
+            "name": "startCheckout",
+            "file": "apps/web/src/app/actions/checkout.ts"
+          }
+        ]
+      },
+      "outgoing": [
+        {
+          "src": {
+            "kind": "operation",
+            "id": "web_actions::start_checkout"
+          },
+          "rel": "component",
+          "dst": {
+            "kind": "component",
+            "id": "web_actions"
+          }
+        },
+        {
+          "src": {
+            "kind": "operation",
+            "id": "web_actions::start_checkout"
+          },
+          "rel": "calls",
+          "dst": {
+            "kind": "operation",
+            "id": "web_lib::begin_checkout"
+          }
+        }
+      ],
+      "incoming": [
+        {
+          "src": {
+            "kind": "flow",
+            "id": "checkout"
+          },
+          "rel": "trigger",
+          "dst": {
+            "kind": "operation",
+            "id": "web_actions::start_checkout"
+          }
+        },
+        {
+          "src": {
+            "kind": "flow",
+            "id": "checkout"
+          },
+          "rel": "steps",
+          "dst": {
+            "kind": "operation",
+            "id": "web_actions::start_checkout"
+          }
+        }
+      ]
+    },
+    {
+      "entity": {
+        "key": {
+          "kind": "operation",
+          "id": "web_lib::begin_checkout"
+        },
+        "title": "Begin checkout",
+        "statement": "Prices the cart and hands the order to the orders package.",
+        "body": {
+          "Operation": {
+            "component": {
+              "kind": "component",
+              "id": "web_lib"
+            },
+            "calls": [
+              {
+                "kind": "operation",
+                "id": "orders::receive_order"
+              }
+            ]
+          }
+        },
+        "loc": {
+          "file": ".ael/system.k",
+          "line": 208
+        }
+      },
+      "impl_binding": {
+        "code": [
+          {
+            "kind": "symbol",
+            "name": "beginCheckout",
+            "file": "apps/web/src/lib/checkout.ts"
+          }
+        ]
+      },
+      "outgoing": [
+        {
+          "src": {
+            "kind": "operation",
+            "id": "web_lib::begin_checkout"
+          },
+          "rel": "component",
+          "dst": {
+            "kind": "component",
+            "id": "web_lib"
+          }
+        },
+        {
+          "src": {
+            "kind": "operation",
+            "id": "web_lib::begin_checkout"
+          },
+          "rel": "calls",
+          "dst": {
+            "kind": "operation",
+            "id": "orders::receive_order"
+          }
+        }
+      ],
+      "incoming": [
+        {
+          "src": {
+            "kind": "operation",
+            "id": "web_actions::start_checkout"
+          },
+          "rel": "calls",
+          "dst": {
+            "kind": "operation",
+            "id": "web_lib::begin_checkout"
+          }
+        },
+        {
+          "src": {
+            "kind": "flow",
+            "id": "checkout"
+          },
+          "rel": "steps",
+          "dst": {
+            "kind": "operation",
+            "id": "web_lib::begin_checkout"
+          }
+        }
+      ]
+    },
+    {
+      "entity": {
+        "key": {
+          "kind": "flow",
+          "id": "checkout"
+        },
+        "title": "Checkout",
+        "statement": "From the checkout form to the stock reserved for the order.",
+        "body": {
+          "Flow": {
+            "mode": "pipeline",
+            "trigger": {
+              "kind": "operation",
+              "id": "web_actions::start_checkout"
+            },
+            "steps": [
+              {
+                "target": {
+                  "kind": "operation",
+                  "id": "web_actions::start_checkout"
+                },
+                "action": "Validates the checkout form and begins a checkout for the cart."
+              },
+              {
+                "target": {
+                  "kind": "operation",
+                  "id": "web_lib::begin_checkout"
+                },
+                "action": "Prices the cart and hands the order to the orders package."
+              },
+              {
+                "target": {
+                  "kind": "operation",
+                  "id": "orders::receive_order"
+                },
+                "action": "Validates an order and stores it with its lines before reserving stock."
+              },
+              {
+                "target": {
+                  "kind": "operation",
+                  "id": "orders::reserve_order"
+                },
+                "action": "Holds the stock of every line of an order for a few minutes."
+              },
+              {
+                "target": {
+                  "kind": "operation",
+                  "id": "catalog::reserve_stock"
+                },
+                "action": "Reserves every line or none, and refuses when one line is short."
+              }
+            ],
+            "satisfies": [
+              {
+                "kind": "requirement",
+                "id": "no_oversell"
+              }
+            ]
+          }
+        },
+        "loc": {
+          "file": ".ael/system.k",
+          "line": 250
+        }
+      },
+      "outgoing": [
+        {
+          "src": {
+            "kind": "flow",
+            "id": "checkout"
+          },
+          "rel": "satisfies",
+          "dst": {
+            "kind": "requirement",
+            "id": "no_oversell"
+          }
+        },
+        {
+          "src": {
+            "kind": "flow",
+            "id": "checkout"
+          },
+          "rel": "trigger",
+          "dst": {
+            "kind": "operation",
+            "id": "web_actions::start_checkout"
+          }
+        },
+        {
+          "src": {
+            "kind": "flow",
+            "id": "checkout"
+          },
+          "rel": "steps",
+          "dst": {
+            "kind": "operation",
+            "id": "catalog::reserve_stock"
+          }
+        },
+        {
+          "src": {
+            "kind": "flow",
+            "id": "checkout"
+          },
+          "rel": "steps",
+          "dst": {
+            "kind": "operation",
+            "id": "orders::receive_order"
+          }
+        },
+        {
+          "src": {
+            "kind": "flow",
+            "id": "checkout"
+          },
+          "rel": "steps",
+          "dst": {
+            "kind": "operation",
+            "id": "orders::reserve_order"
+          }
+        },
+        {
+          "src": {
+            "kind": "flow",
+            "id": "checkout"
+          },
+          "rel": "steps",
+          "dst": {
+            "kind": "operation",
+            "id": "web_actions::start_checkout"
+          }
+        },
+        {
+          "src": {
+            "kind": "flow",
+            "id": "checkout"
+          },
+          "rel": "steps",
+          "dst": {
+            "kind": "operation",
+            "id": "web_lib::begin_checkout"
+          }
+        }
+      ]
+    },
+    {
+      "entity": {
+        "key": {
+          "kind": "decision",
+          "id": "ui_through_domain"
+        },
+        "title": "The web app goes through the domain packages",
+        "statement": "Pages, components, actions and routes reach the database only through the auth, catalog, orders and payments packages.",
+        "rationale": "Each package guards the rules of its own tables. A page that reads the database client skips them.",
+        "body": {
+          "Decision": {
+            "rejected_alternatives": {
+              "prisma_in_pages": "Queries in pages are quick to write, and then stock and price rules live in two places."
+            },
+            "governs": [
+              {
+                "kind": "component",
+                "id": "web"
+              }
+            ]
+          }
+        },
+        "loc": {
+          "file": ".ael/system.k",
+          "line": 10
+        }
+      },
+      "outgoing": [
+        {
+          "src": {
+            "kind": "decision",
+            "id": "ui_through_domain"
+          },
+          "rel": "governs",
+          "dst": {
+            "kind": "component",
+            "id": "web"
+          }
+        }
+      ],
+      "incoming": [
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_actions"
+          },
+          "rel": "forbids_per",
+          "dst": {
+            "kind": "decision",
+            "id": "ui_through_domain"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_api"
+          },
+          "rel": "forbids_per",
+          "dst": {
+            "kind": "decision",
+            "id": "ui_through_domain"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_components"
+          },
+          "rel": "forbids_per",
+          "dst": {
+            "kind": "decision",
+            "id": "ui_through_domain"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_lib"
+          },
+          "rel": "forbids_per",
+          "dst": {
+            "kind": "decision",
+            "id": "ui_through_domain"
+          }
+        },
+        {
+          "src": {
+            "kind": "component",
+            "id": "web_pages"
+          },
+          "rel": "forbids_per",
+          "dst": {
+            "kind": "decision",
+            "id": "ui_through_domain"
+          }
+        }
+      ]
+    }
+  ]
+}
